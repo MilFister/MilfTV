@@ -1,0 +1,65 @@
+<UserControl xmlns:l="using:MilfTV.Localization"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:ctl="using:MilfTV.Controls"
+             x:Class="MilfTV.Views.HomeBlockOptionsView"
+             x:DataType="vm:HomeBlockOptionsViewModel">
+  <Border Classes="card" Width="480" Padding="26" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 24 60 0 #66000000">
+    <StackPanel Spacing="14">
+      <TextBlock Classes="h2" Text="{Binding DialogTitle}" />
+
+      <StackPanel Spacing="8" IsVisible="{Binding HasTitle}">
+        <TextBox Text="{Binding CustomTitle}" Watermark="{l:Tr HomeEdit.CustomTitle}" MaxLength="40" />
+        <CheckBox Content="{l:Tr HomeEdit.ShowTitle}" IsChecked="{Binding ShowTitle}" />
+      </StackPanel>
+
+      <StackPanel Spacing="6" IsVisible="{Binding HasCards}">
+        <TextBlock Text="{l:Tr HomeEdit.Cards}" FontWeight="SemiBold" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <RadioButton Classes="chip" GroupName="card" Content="{l:Tr HomeEdit.CardPoster}" Command="{Binding SetCardCommand}" CommandParameter="poster"
+                       IsChecked="{Binding Card, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=poster, Mode=OneWay}" />
+          <RadioButton Classes="chip" GroupName="card" Content="{l:Tr HomeEdit.CardWide}" Command="{Binding SetCardCommand}" CommandParameter="wide"
+                       IsChecked="{Binding Card, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=wide, Mode=OneWay}" />
+          <RadioButton Classes="chip" GroupName="card" Content="{l:Tr HomeEdit.CardMini}" Command="{Binding SetCardCommand}" CommandParameter="mini"
+                       IsChecked="{Binding Card, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=mini, Mode=OneWay}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6" IsVisible="{Binding IsRow}">
+        <TextBlock Text="{l:Tr HomeEdit.Arrange}" FontWeight="SemiBold" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <RadioButton Classes="chip" GroupName="arrange" Content="{l:Tr HomeEdit.ArrangeRail}" Command="{Binding SetArrangeCommand}" CommandParameter="rail"
+                       IsChecked="{Binding Arrange, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=rail, Mode=OneWay}" />
+          <RadioButton Classes="chip" GroupName="arrange" Content="{l:Tr HomeEdit.ArrangeGrid}" Command="{Binding SetArrangeCommand}" CommandParameter="grid"
+                       IsChecked="{Binding Arrange, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=grid, Mode=OneWay}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="6">
+        <TextBlock Text="{l:Tr HomeEdit.Size}" FontWeight="SemiBold" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <RadioButton Classes="chip" GroupName="size" Content="{l:Tr HomeEdit.SizeS}" Command="{Binding SetSizeCommand}" CommandParameter="s"
+                       IsChecked="{Binding Size, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=s, Mode=OneWay}" />
+          <RadioButton Classes="chip" GroupName="size" Content="{l:Tr HomeEdit.SizeM}" Command="{Binding SetSizeCommand}" CommandParameter="m"
+                       IsChecked="{Binding Size, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=m, Mode=OneWay}" />
+          <RadioButton Classes="chip" GroupName="size" Content="{l:Tr HomeEdit.SizeL}" Command="{Binding SetSizeCommand}" CommandParameter="l"
+                       IsChecked="{Binding Size, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=l, Mode=OneWay}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding IsRow}">
+        <TextBlock Text="{l:Tr HomeEdit.Max}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Slider Width="180" Minimum="4" Maximum="40" Value="{Binding Max}" TickFrequency="1" IsSnapToTickEnabled="True" />
+          <TextBlock Text="{Binding MaxText}" MinWidth="28" VerticalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+
+      <WrapPanel ItemsAlignment="End" ItemSpacing="10" LineSpacing="10" Margin="0,6,0,0">
+        <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelCommand}" />
+        <Button Classes="accent" Content="{l:Tr Common.Ok}" Command="{Binding SaveCommand}" IsDefault="True" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

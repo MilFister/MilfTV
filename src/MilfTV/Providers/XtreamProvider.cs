@@ -15,6 +15,8 @@ public sealed class XtreamProvider : IProvider
     private readonly string _user;
     private readonly string _pass;
     private string _liveExt = "ts";
+    /// <summary>Formats de sortie autorisés par le serveur (vide : non précisé, tous supposés possibles).</summary>
+    private List<string> _outputFormats = new();
 
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan ListTimeout = TimeSpan.FromMinutes(4);
@@ -47,7 +49,7 @@ public sealed class XtreamProvider : IProvider
         return u.TrimEnd('/');
     }
 
-    /// <summary>Reconnaît un lien M3U Xtream (get.php?username=…&password=…) et en extrait serveur et identifiants.</summary>
+    /// <summary>Reconnaît un lien M3U Xtream (get.php?username=…&amp;password=…) et en extrait serveur et identifiants.</summary>
     public static bool TryParseM3uLink(string link, out string server, out string user, out string pass)
     {
         server = user = pass = "";
@@ -127,6 +129,7 @@ public sealed class XtreamProvider : IProvider
                     if (f.ValueKind == JsonValueKind.String) info.OutputFormats.Add(f.GetString()!);
             if (root.Obj("server_info") is { } si) info.ServerTimezone = si.Str("timezone");
 
+            _outputFormats = info.OutputFormats;
             if (info.OutputFormats.Count > 0 && !info.OutputFormats.Contains("ts"))
                 _liveExt = info.OutputFormats.Contains("m3u8") ? "m3u8" : info.OutputFormats[0];
 
@@ -424,7 +427,10 @@ public sealed class XtreamProvider : IProvider
                 Movie m => $"{_base}/movie/{u}/{p}/{m.Id}.{m.Extension ?? "mp4"}",
                 _ => throw new ProviderException(Loc.T("Err.NotPlayable"))
             };
-        return Task.FromResult(new PlaybackInfo(url, Source.UserAgent));
+        // Direct : variante HLS pour la diffusion (Chromecast), si le serveur ne l'interdit pas.
+        var hls = item is LiveChannel live && episode is null && _liveExt != "m3u8" && (_outputFormats.Count == 0 || _outputFormats.Contains("m3u8"))
+            ? $"{_base}/live/{u}/{p}/{live.Id}.m3u8" : null;
+        return Task.FromResult(new PlaybackInfo(url, Source.UserAgent, HlsUrl: hls));
     }
 
     public async Task<IReadOnlyList<EpgProgram>> GetChannelEpgAsync(LiveChannel channel, CancellationToken ct)

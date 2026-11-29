@@ -44,7 +44,7 @@
       <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <WrapPanel ItemsAlignment="End" ItemSpacing="10" LineSpacing="10">
         <Arc Classes="spinner small" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
         <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelCommand}" />
         <Button Classes="accent" Content="{l:Tr Backup.ChooseLocation}" Click="OnCreateClick"
@@ -53,7 +53,7 @@
                 IsVisible="{Binding IsRestore}" IsEnabled="{Binding !IsBusy}" />
         <Button Classes="accent" Content="{l:Tr Backup.RestoreAndRestart}" Command="{Binding RestoreCommand}"
                 IsVisible="{Binding IsRestore}" IsEnabled="{Binding CanRestore}" />
-      </StackPanel>
+      </WrapPanel>
     </StackPanel>
   </Border>
 </UserControl>

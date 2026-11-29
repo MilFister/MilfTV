@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:MilfTV.Localization"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:ctl="using:MilfTV.Controls"
+             xmlns:v="using:MilfTV.Views"
+             xmlns:m="using:MilfTV.Views.Mobile"
+             x:Class="MilfTV.Views.Mobile.MobileShell"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource AppBg}"
+             FontFamily="{DynamicResource TextFont}"
+             Foreground="{DynamicResource TextPrimary}">
+
+  <!-- Coque Android (téléphones et tablettes) : mêmes pages que la version Windows, navigation adaptée au tactile :
+       barre du bas sur téléphone, rail latéral sur écran large. -->
+  <UserControl.Styles>
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="2,6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tab.active">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="Button.tab.active Border.pill">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="Button.tab.active TextBlock.icon">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.pill">
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="18,4" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid x:Name="ShellRoot">
+    <!-- ═════════════ Application ═════════════ -->
+    <!-- Fond du thème (dégradé ou image) et voile qui garde le texte lisible. -->
+    <Border x:Name="BackdropLayer" IsHitTestVisible="False" IsVisible="False" />
+    <Border x:Name="BackdropShade" IsHitTestVisible="False" IsVisible="False" Background="Black" />
+    <!-- Taille générale de l'interface choisie par le thème. -->
+    <ctl:ZoomDecorator x:Name="AppZoom">
+    <DockPanel x:Name="AppLayer" IsVisible="{Binding Player.ShowsApp}">
+
+      <!-- Rail latéral (écran large : tablette, téléphone en paysage). Couleurs : Border.sidebar (Styles.axaml). -->
+      <Border x:Name="SideRail" Classes="sidebar" DockPanel.Dock="Left" Width="92" IsVisible="False">
+        <DockPanel Margin="6,12,6,12">
+          <ctl:LogoMark DockPanel.Dock="Top" Width="38" Height="38" Margin="0,2,0,14" HorizontalAlignment="Center" />
+          <StackPanel DockPanel.Dock="Bottom" Spacing="2">
+            <Button Classes="tab" Height="62" Click="OnMoreClick" x:Name="RailMoreButton">
+              <StackPanel Spacing="3">
+                <Border Classes="pill"><TextBlock Classes="icon" Text="&#xE8FD;" FontSize="19" HorizontalAlignment="Center" /></Border>
+                <TextBlock Text="{l:Tr Mobile.More}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Hidden">
+            <ItemsControl ItemsSource="{Binding NavItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavItem">
+                  <Button Classes="tab" Classes.active="{Binding IsActive}" Height="62" Margin="0,2"
+                          Command="{ReflectionBinding $parent[UserControl].DataContext.NavigateCommand}" CommandParameter="{Binding Key}">
+                    <StackPanel Spacing="3">
+                      <Border Classes="pill"><TextBlock Classes="icon" Text="{Binding Icon}" FontSize="19" HorizontalAlignment="Center" /></Border>
+                      <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <!-- Barre de navigation du bas (téléphone) : les 4 premières entrées du menu (ordre et noms du thème), puis « Plus ». -->
+      <Border x:Name="BottomBar" Classes="sidebar bottomBar" DockPanel.Dock="Bottom">
+        <ItemsControl ItemsSource="{Binding BottomNavItems}" Height="66" Margin="4,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <Button Classes="tab" Classes.active="{Binding IsActive}" Click="OnBottomNavClick">
+                <StackPanel Spacing="3">
+                  <Border Classes="pill"><TextBlock Classes="icon" Text="{Binding Icon}" FontSize="19" HorizontalAlignment="Center" /></Border>
+                  <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <!-- Diffusion en cours (Chromecast, téléviseur DLNA) : télécommande au-dessus des onglets. -->
+      <v:CastBar DockPanel.Dock="Bottom" DataContext="{Binding Cast}" IsVisible="{Binding IsActive}" />
+
+      <!-- Barre supérieure -->
+      <Border DockPanel.Dock="Top" Classes="topbar">
+      <Grid x:Name="TopBar" Height="58" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="6,0,10,0">
+        <Button Classes="icon" Width="44" Height="44" Command="{Binding GoBackCommand}" IsVisible="{Binding CanGoBack}" Margin="0,0,2,0">
+          <TextBlock Classes="icon" Text="&#xE72B;" FontSize="17" />
+        </Button>
+        <StackPanel Grid.Column="1" x:Name="TitleArea" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="6,0,0,0">
+          <ctl:LogoMark Width="30" Height="30" IsVisible="{Binding !#SideRail.IsVisible}" />
+          <TextBlock Text="MilfTV" FontFamily="{DynamicResource DisplayFont}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        </StackPanel>
+        <Panel Grid.Column="1" x:Name="SearchArea" IsVisible="False" VerticalAlignment="Center" Margin="4,0,0,0">
+          <TextBox x:Name="SearchBox" Classes="search" Text="{Binding SearchText}" Watermark="{l:Tr Ui.RechercherUneChaineUnFilm}"
+                   KeyDown="OnSearchKeyDown" />
+          <TextBlock Classes="icon" Text="&#xE721;" HorizontalAlignment="Left" Margin="15,0,0,0" FontSize="14"
+                     Foreground="{DynamicResource TextMuted}" IsHitTestVisible="False" VerticalAlignment="Center" />
+        </Panel>
+        <Arc Grid.Column="2" Classes="spinner small" Margin="8,0" IsVisible="{Binding Lib.IsLoading}" VerticalAlignment="Center" />
+        <Button Grid.Column="3" Classes="icon" Width="44" Height="44" x:Name="SearchButton" Click="OnSearchButtonClick">
+          <TextBlock x:Name="SearchGlyph" Classes="icon" Text="&#xE721;" FontSize="17" />
+        </Button>
+        <Button Grid.Column="4" Classes="flat" Padding="4" Margin="4,0,0,0" x:Name="ProfileButton" Click="OnProfileButtonClick"
+                IsVisible="{Binding Lib.Profile, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ctl:ProfileAvatar Width="34" Height="34" Profile="{Binding Lib.Profile}" />
+        </Button>
+      </Grid>
+      </Border>
+
+      <!-- Contenu -->
+      <Panel>
+        <ctl:PageHost Page="{Binding CurrentPage}" />
+
+        <!-- Premier chargement -->
+        <Border Background="{DynamicResource AppBg}" IsVisible="False" x:Name="FirstLoad">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" Margin="24">
+            <ctl:LogoMark Width="64" Height="64" HorizontalAlignment="Center" />
+            <Arc Classes="spinner" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Lib.Status}" Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Erreur de chargement sans catalogue -->
+        <Border Background="{DynamicResource AppBg}" x:Name="LoadError" IsVisible="False">
+          <Border Classes="card" MaxWidth="520" Padding="24" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14">
+              <TextBlock Classes="icon" Text="&#xE7BA;" FontSize="34" Foreground="{DynamicResource Warning}" HorizontalAlignment="Center" />
+              <TextBlock Classes="h2" Text="{l:Tr Ui.ImpossibleDeChargerLaSource}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+              <TextBlock Text="{Binding Lib.Error}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" />
+              <WrapPanel HorizontalAlignment="Center" ItemSpacing="10" LineSpacing="10" Margin="0,8,0,0">
+                <Button Classes="accent" Content="{l:Tr Ui.Reessayer}" Command="{Binding RefreshCatalogCommand}" />
+                <Button Classes="soft" Content="{l:Tr Ui.ModifierLaSource}" Click="OnEditSourceClick" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+        </Border>
+
+        <!-- Résultats rapides de la recherche -->
+        <Border x:Name="QuickResultsPanel" Classes="card" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 18 40 0 #55000000"
+                VerticalAlignment="Top" Margin="8,0,8,8" Padding="6" IsVisible="{Binding IsSearchOpen}">
+          <DockPanel>
+            <Button DockPanel.Dock="Bottom" Classes="flat" HorizontalAlignment="Stretch" Margin="0,6,0,0" Command="{Binding ShowAllResultsCommand}">
+              <TextBlock Classes="accent" FontWeight="SemiBold" HorizontalAlignment="Center" Text="{l:Tr Mobile.AllResults}" />
+            </Button>
+            <ScrollViewer MaxHeight="{Binding #QuickResultsHost.Bounds.Height}">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{l:Tr Ui.AucunResultat}" Classes="muted" Margin="12,14" IsVisible="{Binding QuickResults.IsEmpty, FallbackValue=False}" />
+                <v:SearchResultsList DataContext="{Binding QuickResults}" Compact="True" />
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+        <Panel x:Name="QuickResultsHost" Margin="0,0,0,120" IsHitTestVisible="False" />
+      </Panel>
+    </DockPanel>
+    </ctl:ZoomDecorator>
+
+    <!-- ═════════════ Lecteur (plein écran) ═════════════ -->
+    <Border x:Name="PlayerHost" Background="Black" IsVisible="{Binding Player.IsOpen}">
+      <v:PlayerView DataContext="{Binding Player}" />
+    </Border>
+
+    <!-- ═════════════ Qui regarde ? ═════════════ -->
+    <ContentControl Content="{Binding ProfileOverlay}" IsVisible="{Binding ProfileOverlay, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- ═════════════ Dialogue : ramené à la largeur de l'écran si besoin (FitDialog) ═════════════ -->
+    <Grid x:Name="DialogHost" Background="{DynamicResource Scrim}" IsVisible="{Binding Dialog, Converter={x:Static ObjectConverters.IsNotNull}}"
+          PointerPressed="OnScrimPressed">
+      <ScrollViewer HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,24" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ContentControl x:Name="DialogContent" Content="{Binding Dialog}" HorizontalAlignment="Center" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- ═════════════ Notifications ═════════════ -->
+    <ItemsControl x:Name="ToastHost" ItemsSource="{Binding Toasts}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                  MaxWidth="480" Margin="12,0,12,84">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="10" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ToastItem">
+          <Border Classes="card" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 12 32 0 #44000000" Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Ellipse Width="9" Height="9" Fill="{Binding IsError, Converter={x:Static ctl:Conv.ToastBrush}}" VerticalAlignment="Top" Margin="0,6,12,0" />
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Message}" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button Classes="soft" Content="{Binding ActionText}" Margin="0,8,0,0" Padding="12,5" HorizontalAlignment="Left"
+                        IsVisible="{Binding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Command="{ReflectionBinding $parent[UserControl].DataContext.RunToastActionCommand}" CommandParameter="{Binding}" />
+              </StackPanel>
+              <Button Grid.Column="2" Classes="icon" Width="32" Height="32" VerticalAlignment="Top" Margin="8,-6,-8,0"
+                      Command="{ReflectionBinding $parent[UserControl].DataContext.DismissToastCommand}" CommandParameter="{Binding}">
+                <TextBlock Classes="icon" Text="&#xE711;" FontSize="11" />
+              </Button>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Grid>
+</UserControl>

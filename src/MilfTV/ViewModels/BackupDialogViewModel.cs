@@ -55,15 +55,18 @@ public sealed partial class BackupDialogViewModel : ViewModelBase
         return Error is null;
     }
 
-    public async Task CreateAsync(string path)
+    /// <summary>Crée la sauvegarde dans <paramref name="path"/>. Android : <paramref name="export"/> la recopie ensuite dans
+    /// le fichier choisi (nommé <paramref name="displayName"/>).</summary>
+    public async Task CreateAsync(string path, string? displayName = null, Func<string, Task>? export = null)
     {
         if (!ValidateCreate()) return;
         IsBusy = true;
         try
         {
             var m = await Backup.CreateAsync(path, Password.Length > 0 ? Password : null);
+            if (export is not null) await export(path);
             _main.CloseDialog();
-            _main.Toast(Loc.T("Backup.CreatedTitle"), Path.GetFileName(path) + (m.Secrets == "windows" ? " — " + Loc.T("Backup.CreatedLocalSecrets") : ""));
+            _main.Toast(Loc.T("Backup.CreatedTitle"), (displayName ?? Path.GetFileName(path)) + (m.Secrets == "windows" ? " — " + Loc.T("Backup.CreatedLocalSecrets") : ""));
         }
         catch (Exception ex)
         {

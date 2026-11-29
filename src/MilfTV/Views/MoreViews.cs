@@ -81,6 +81,69 @@ public partial class SettingsView : UserControl
         _subscribed = null;
     }
 
+    // ───────── Thèmes : fichiers « .milftv-theme » (lus et écrits par flux : Windows comme Android) ─────────
+
+    internal static FilePickerFileType ThemeFileType => new(MilfTV.Localization.Loc.T("ThemeEd.FileType"))
+    {
+        Patterns = new[] { "*" + Theming.ThemeDefinition.Extension, "*.json" },
+        MimeTypes = new[] { "application/json", "application/octet-stream" },
+    };
+
+    private async void OnImportThemeClick(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || TopLevel.GetTopLevel(this) is not { } top) return;
+        try
+        {
+            var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = MilfTV.Localization.Loc.T("ThemeEd.ImportTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = new[] { ThemeFileType, FilePickerFileTypes.All },
+            });
+            if (files.Count == 0) return;
+            await using var stream = await files[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            // Thème avec une image de fond : quelques Mo au plus (au-delà, la lecture du thème le refuse).
+            var buffer = new char[Theming.ThemeDefinition.MaxFileLength + 1];
+            var read = await reader.ReadBlockAsync(buffer, 0, buffer.Length);
+            vm.ImportTheme(new string(buffer, 0, read));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Import de thème : " + Log.Describe(ex));
+            vm.OnThemeFileError(ex.Message);
+        }
+    }
+
+    private async void OnExportThemeClick(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm || (sender as Control)?.Tag is not ThemeChoice { Theme: Theming.DefinedTheme theme }
+            || TopLevel.GetTopLevel(this) is not { } top) return;
+        try
+        {
+            var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = MilfTV.Localization.Loc.T("ThemeEd.ExportTitle"),
+                // Sans extension : le sélecteur l'ajoute (DefaultExtension), sinon Android la double.
+                SuggestedFileName = Path.GetFileNameWithoutExtension(theme.Definition.FileName()),
+                DefaultExtension = Theming.ThemeDefinition.Extension.TrimStart('.'),
+                ShowOverwritePrompt = true,
+                FileTypeChoices = new[] { ThemeFileType },
+            });
+            if (file is null) return;
+            await using (var stream = await file.OpenWriteAsync())
+            await using (var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false)))
+                await writer.WriteAsync(theme.Definition.ToFileJson());
+            Log.Info($"Thème exporté : {theme.Name}");
+            vm.OnThemeExported(theme.Name);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Export de thème : " + Log.Describe(ex));
+            vm.OnThemeFileError(ex.Message);
+        }
+    }
+
     private void OnPosterSize0(object? s, RoutedEventArgs e) { if (Vm is { } vm) vm.PosterSize = 0; }
     private void OnPosterSize1(object? s, RoutedEventArgs e) { if (Vm is { } vm) vm.PosterSize = 1; }
     private void OnPosterSize2(object? s, RoutedEventArgs e) { if (Vm is { } vm) vm.PosterSize = 2; }

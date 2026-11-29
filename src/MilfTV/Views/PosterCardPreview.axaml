@@ -22,7 +22,7 @@
 
       <StackPanel Margin="11,12,11,6" Spacing="7">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+          <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource DisplayFont}" FontSize="19" FontWeight="Bold" TextTrimming="CharacterEllipsis"
                      VerticalAlignment="Center" />
           <!-- Son de la bande-annonce : couper / rétablir et volume (la vidéo, surface native, ne peut rien afficher par-dessus) -->
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="10,0,0,0" VerticalAlignment="Center"

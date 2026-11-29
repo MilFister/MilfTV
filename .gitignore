@@ -12,3 +12,9 @@ publish-*/
 # Version ARM64 : mêmes règles dans native/arm64.
 native/arm64/*.dll
 !native/arm64/vulkan-1.dll
+# Version Android : libmpv-android (49 Mo, Maven Central dev.jdtech.mpv:libmpv), non versionné.
+native/android/*.aar
+# Clé de signature Android : jamais dans le dépôt (elle vit dans %USERPROFILE%\.milftv-signing).
+*.keystore
+*.jks
+.milftv-signing/

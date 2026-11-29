@@ -34,6 +34,8 @@ public sealed class ProfileAvatar : Border
         FontWeight = FontWeight.Bold,
     };
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill };
+    /// <summary>Émoji dessiné par le système (Android).</summary>
+    private readonly Image _emojiImage = new() { Stretch = Stretch.Uniform };
 
     public ProfileAvatar()
     {
@@ -77,13 +79,23 @@ public sealed class ProfileAvatar : Border
         else
         {
             var emoji = ProfileAvatars.Emoji(avatar);
+            if (emoji is not null && ProfileAvatars.RenderEmoji(emoji) is { } emojiBitmap)
+            {
+                _emojiImage.Source = emojiBitmap;
+                Child = _emojiImage;
+                Resize();
+                return;
+            }
             _text.Text = emoji ?? (string.IsNullOrWhiteSpace(Initial) ? "?" : Initial);
-            _text.FontFamily = emoji is null ? FontFamily.Default : new FontFamily("Segoe UI Emoji");
+            _text.FontFamily = emoji is null ? FontFamily.Default : EmojiFont;
             _text.FontWeight = emoji is null ? FontWeight.Bold : FontWeight.Normal;
             Child = _text;
         }
         Resize();
     }
+
+    /// <summary>Police des émojis de Windows (sur Android, l'émoji est dessiné par le système : RenderEmoji).</summary>
+    private static readonly FontFamily EmojiFont = new("Segoe UI Emoji");
 
     private void Resize()
     {
@@ -92,6 +104,7 @@ public sealed class ProfileAvatar : Border
         CornerRadius = new CornerRadius(d / 2);
         // Émoji un peu plus grand que l'initiale pour remplir le rond.
         _text.FontSize = Math.Max(8, d * (ProfileAvatars.Emoji(Avatar) is null ? 0.42 : 0.56));
+        _emojiImage.Margin = new Thickness(d * 0.2);
     }
 }
 
@@ -110,6 +123,27 @@ public static class ProfileAvatars
 
     public static string? Emoji(string? avatar) => avatar is { Length: > 6 } a && a.StartsWith("emoji:", StringComparison.Ordinal) ? a[6..] : null;
 
+    private static readonly Dictionary<string, Bitmap?> EmojiCache = new();
+
+    /// <summary>Émoji dessiné par le système (Android) ; null sous Windows, où la police d'émojis s'affiche directement.</summary>
+    public static Bitmap? RenderEmoji(string emoji)
+    {
+        if (Platform.EmojiRenderer is not { } render) return null;
+        lock (EmojiCache)
+        {
+            if (EmojiCache.TryGetValue(emoji, out var hit)) return hit;
+            Bitmap? bmp = null;
+            try
+            {
+                if (render(emoji, 160) is { Length: > 0 } png)
+                    using (var ms = new MemoryStream(png)) bmp = new Bitmap(ms);
+            }
+            catch (Exception ex) { Log.Warn("Émoji d'avatar : " + ex.Message); }
+            EmojiCache[emoji] = bmp;
+            return bmp;
+        }
+    }
+
     private static string? FileName(string? avatar) =>
         avatar is { Length: > 5 } a && a.StartsWith("file:", StringComparison.Ordinal) ? Path.GetFileName(a[5..]) : null;
 
@@ -125,7 +159,10 @@ public static class ProfileAvatars
             lock (Cache)
             {
                 if (Cache.TryGetValue(path, out var hit) && hit.Stamp == stamp) return hit.Bitmap;
-                var bmp = new Bitmap(new MemoryStream(File.ReadAllBytes(path)));
+                var bytes = File.ReadAllBytes(path);
+                // Avatar venu d'une sauvegarde ou de la configuration distante : dimensions vérifiées avant le décodage.
+                if (!Theming.BackgroundImage.HasReasonableSize(bytes)) return null;
+                var bmp = new Bitmap(new MemoryStream(bytes));
                 Cache[path] = (stamp, bmp);
                 return bmp;
             }

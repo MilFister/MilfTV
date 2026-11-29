@@ -1,0 +1,148 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Cinéma",
+  "author": "MilfTV",
+  "radius": 4,
+  "dark": {
+    "background": "#0D0D0E",
+    "surface": "#1A1A1C",
+    "text": "#F5F5F2",
+    "accent": "#DE2A2F"
+  },
+  "light": {
+    "background": "#F4F3F1",
+    "surface": "#FFFFFF",
+    "text": "#151515",
+    "accent": "#C9232A"
+  },
+  "typography": {
+    "display": "Bahnschrift, Segoe UI, sans-serif-condensed",
+    "zoom": 100
+  },
+  "effects": {
+    "hover": "zoom",
+    "shadows": true,
+    "motion": "fast"
+  },
+  "nav": {
+    "position": "top",
+    "items": [
+      {
+        "key": "home",
+        "hidden": false
+      },
+      {
+        "key": "series",
+        "hidden": false
+      },
+      {
+        "key": "movies",
+        "hidden": false
+      },
+      {
+        "key": "live",
+        "hidden": false
+      },
+      {
+        "key": "favorites",
+        "hidden": false
+      },
+      {
+        "key": "guide",
+        "hidden": false
+      },
+      {
+        "key": "recordings",
+        "hidden": false
+      }
+    ]
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "hero",
+        "line": 0,
+        "span": 12,
+        "showTitle": true,
+        "size": "l",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "series",
+        "line": 2,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recommended",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "because1",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 6,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "mylist",
+        "line": 7,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "because2",
+        "line": 8,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "/* Bandeau plein cadre, titre massif, affiches aux angles presque droits */\ntopbar { background: linear-gradient(180deg, alpha(black, 70%), transparent); }\nhero { radius: 2; }\nhero-title { font-size: 54; font-weight: black; letter-spacing: -1; }\ncard { radius: 3; border-width: 0; }\nbadge { radius: 2; }\nprimary-button, button { radius: 4; }\n@compact {\n  hero-title { font-size: 32; }\n}"
+}

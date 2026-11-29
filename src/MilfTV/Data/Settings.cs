@@ -98,6 +98,8 @@ public sealed class AppSettings
     // Apparence
     public string ThemeMode { get; set; } = "Dark"; // System | Light | Dark
     public string ColorTheme { get; set; } = "minuit";
+    /// <summary>Thèmes créés ou importés (communs à tous les profils, partagés par la configuration distante).</summary>
+    public List<Theming.ThemeDefinition> CustomThemes { get; set; } = new();
     public int PosterSize { get; set; } = 1; // 0 petit, 1 moyen, 2 grand
     public bool CleanNames { get; set; } = true;
 
@@ -143,6 +145,9 @@ public sealed class AppSettings
     public bool AutoPlayNextEpisode { get; set; } = true;
     /// <summary>Retour / Échap depuis le lecteur : réduire la vidéo en mini-lecteur au lieu d'arrêter la lecture.</summary>
     public bool MiniPlayerOnBack { get; set; } = true;
+    /// <summary>Secondes sans mouvement de la souris ni touche avant que les commandes du lecteur et le pointeur se
+    /// masquent pendant la lecture (propre à l'appareil).</summary>
+    public double PlayerControlsHideDelay { get; set; } = 3;
     /// <summary>Taille du mini-lecteur : 0 petit, 1 moyen, 2 grand.</summary>
     public int MiniPlayerSize { get; set; } = 1;
     /// <summary>Coin du mini-lecteur : tl, tr, bl, br.</summary>
@@ -214,6 +219,11 @@ public static class SettingsStore
             {
                 var json = File.ReadAllText(AppPaths.Settings);
                 Current = JsonSerializer.Deserialize<AppSettings>(json, Json.Options) ?? new AppSettings();
+            }
+            else
+            {
+                // Pas de fichier (premier lancement, ou nouveau départ sans la configuration distante).
+                Current = new AppSettings();
             }
         }
         catch (Exception ex)

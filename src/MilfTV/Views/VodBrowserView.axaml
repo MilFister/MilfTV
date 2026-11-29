@@ -7,75 +7,16 @@
              xmlns:v="using:MilfTV.Views"
              x:Class="MilfTV.Views.VodBrowserView"
              x:DataType="vm:VodBrowserViewModel">
-  <Grid ColumnDefinitions="270,*" Margin="16,4,0,0">
-
-    <!-- ── Catégories ── -->
-    <Border Classes="panel" Padding="10,14,6,10" Margin="0,0,0,16">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="6,0,8,8">
-          <TextBlock Classes="h3" Text="{l:Tr Ui.Categories}" />
-          <TextBox Text="{Binding CategoryFilter}" Watermark="{l:Tr Ui.Filtrer}" MinHeight="34" Padding="10,6" />
-        </StackPanel>
-        <ListBox Classes="clean" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="core:Category">
-              <Grid ColumnDefinitions="*,Auto,Auto" Background="Transparent">
-                <Grid.ContextMenu>
-                  <ContextMenu>
+  <UserControl.Resources>
+    <!-- Menus contextuels des éléments : créés à la première ouverture (Controls/MenuOnDemand.cs). -->
+    <Template x:Key="VodMenu1">
+      <ContextMenu x:DataType="core:Category">
                     <MenuItem Header="{l:Tr Ui.VerrouillerDeverrouillerControleParental}"
                               Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleCategoryLockCommand}" CommandParameter="{Binding}" />
-                  </ContextMenu>
-                </Grid.ContextMenu>
-                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13.5" />
-                <TextBlock Grid.Column="1" Classes="icon" Text="&#xE72E;" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="6,0,0,0" IsVisible="{Binding IsLocked}" />
-                <TextBlock Grid.Column="2" Text="{Binding Count, Converter={x:Static ctl:Conv.Count}}" Classes="faint" FontSize="12" Margin="8,0,2,0" VerticalAlignment="Center" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
-    </Border>
-
-    <!-- ── Grille ── -->
-    <DockPanel Grid.Column="1">
-      <!-- En-tête sur deux lignes : le titre de la catégorie n'est jamais tronqué par les outils, même en fenêtre étroite. -->
-      <StackPanel DockPanel.Dock="Top" Margin="24,4,24,14" Spacing="12">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Classes="h1" Text="{Binding SelectedCategory.Name, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="muted" Text="{Binding CountText}" Margin="1,2,0,0" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-            <Button Classes="icon" ToolTip.Tip="{l:Tr Ui.PetitesAffiches}" Command="{Binding SetPosterSizeCommand}" CommandParameter="0">
-              <TextBlock Classes="icon" Text="&#xE80A;" FontSize="12" />
-            </Button>
-            <Button Classes="icon" ToolTip.Tip="{l:Tr Ui.GrandesAffiches}" Command="{Binding SetPosterSizeCommand}" CommandParameter="2">
-              <TextBlock Classes="icon" Text="&#xF0E2;" FontSize="15" />
-            </Button>
-          </StackPanel>
-        </Grid>
-        <WrapPanel ItemSpacing="10" LineSpacing="10">
-          <Panel Width="260">
-            <TextBox Text="{Binding Filter}" Watermark="{l:Tr Ui.ChercherDansLaListe}" Padding="34,8,12,8" />
-            <TextBlock Classes="icon" Text="&#xE721;" FontSize="13" HorizontalAlignment="Left" Margin="12,0,0,0" Foreground="{DynamicResource TextMuted}" IsHitTestVisible="False" />
-          </Panel>
-          <ComboBox ItemsSource="{Binding WatchFilterOptions}" SelectedItem="{Binding SelectedWatchFilter}" Width="170" ToolTip.Tip="{l:Tr Vod.WatchFilter}" />
-          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" Width="180" />
-        </WrapPanel>
-      </StackPanel>
-      <Panel>
-        <!-- Marges sur la grille elle-même (pas en Padding du ScrollViewer) : sinon la largeur disponible
-             n'en tient pas compte et la dernière colonne d'affiches est coupée à droite. -->
-        <ScrollViewer x:Name="GridScroll">
-          <ItemsRepeater x:Name="Repeater" ItemsSource="{Binding Items}" Margin="24,6,24,24">
-            <ItemsRepeater.Layout>
-              <UniformGridLayout MinItemWidth="172" MinItemHeight="320" MinRowSpacing="22" MinColumnSpacing="20" ItemsStretch="Uniform" />
-            </ItemsRepeater.Layout>
-            <ItemsRepeater.ItemTemplate>
-              <DataTemplate x:DataType="core:CatalogItem">
-                <Button Classes="cardButton" VerticalAlignment="Top" Click="OnItemClick">
-                  <Button.ContextMenu>
-                    <ContextMenu>
+      </ContextMenu>
+    </Template>
+    <Template x:Key="VodMenu2">
+      <ContextMenu x:DataType="core:CatalogItem">
                       <MenuItem Header="{l:Tr Vod.PlayMenu}" Command="{ReflectionBinding $parent[UserControl].DataContext.PlayCommand}" CommandParameter="{Binding}" />
                       <MenuItem Header="{l:Tr Ui.AjouterRetirerDesFavoris}" Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleFavoriteCommand}" CommandParameter="{Binding}" />
                       <MenuItem Header="{l:Tr MyList.MarkWatched}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}">
@@ -104,8 +45,137 @@
                           </MultiBinding>
                         </MenuItem.IsVisible>
                       </MenuItem>
-                    </ContextMenu>
-                  </Button.ContextMenu>
+      </ContextMenu>
+    </Template>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Colonne posée par style (et non dans l'élément) pour que l'écran étroit puisse la changer. -->
+    <Style Selector="DockPanel#GridArea">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="Grid#VodRoot">
+      <Setter Property="Margin" Value="16,4,0,0" />
+    </Style>
+    <Style Selector="StackPanel#VodHeader">
+      <Setter Property="Margin" Value="24,4,24,14" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="ItemsRepeater#Repeater">
+      <Setter Property="Margin" Value="24,6,24,24" />
+    </Style>
+    <!-- Écran étroit : pas de colonne des catégories (liste déroulante dans l'en-tête), marges réduites. -->
+    <Style Selector=":is(Control).compact Grid#VodRoot">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector=":is(Control).compact DockPanel#GridArea">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector=":is(Control).compact StackPanel#VodHeader">
+      <Setter Property="Margin" Value="14,6,14,10" />
+      <Setter Property="Spacing" Value="10" />
+    </Style>
+    <!-- Téléviseur : catégories dans une liste déroulante (comme sur téléphone), toute la largeur pour les affiches. -->
+    <Style Selector=":is(Control).tv Grid#VodRoot">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector=":is(Control).tv DockPanel#GridArea">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector=":is(Control).tv Border.vodCategories">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).tv ComboBox.vodCategoryPicker">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="MinWidth" Value="300" />
+    </Style>
+    <Style Selector="Panel#FilterBox">
+      <Setter Property="Width" Value="260" />
+    </Style>
+    <Style Selector=":is(Control).compact Panel#FilterBox">
+      <Setter Property="Width" Value="{Binding #VodHeader.Bounds.Width}" />
+    </Style>
+    <Style Selector=":is(Control).compact ItemsRepeater#Repeater">
+      <Setter Property="Margin" Value="12,4,12,20" />
+    </Style>
+    <Style Selector=":is(Control).compact TextBlock.h1">
+      <Setter Property="FontSize" Value="22" />
+    </Style>
+  </UserControl.Styles>
+  <Grid x:Name="VodRoot" ColumnDefinitions="270,*">
+
+    <!-- ── Catégories ── -->
+    <Border Classes="panel wideOnly vodCategories" Padding="10,14,6,10" Margin="0,0,0,16">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="6,0,8,8">
+          <TextBlock Classes="h3" Text="{l:Tr Ui.Categories}" />
+          <TextBox Text="{Binding CategoryFilter}" Watermark="{l:Tr Ui.Filtrer}" MinHeight="34" Padding="10,6" />
+        </StackPanel>
+        <ListBox Classes="clean" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="core:Category">
+              <Grid ColumnDefinitions="*,Auto,Auto" Background="Transparent" ctl:MenuOnDemand.Template="{StaticResource VodMenu1}">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13.5" />
+                <TextBlock Grid.Column="1" Classes="icon" Text="&#xE72E;" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="6,0,0,0" IsVisible="{Binding IsLocked}" />
+                <TextBlock Grid.Column="2" Text="{Binding Count, Converter={x:Static ctl:Conv.Count}}" Classes="faint" FontSize="12" Margin="8,0,2,0" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- ── Grille ── -->
+    <DockPanel x:Name="GridArea">
+      <!-- En-tête sur deux lignes : le titre de la catégorie n'est jamais tronqué par les outils, même en fenêtre étroite. -->
+      <StackPanel x:Name="VodHeader" DockPanel.Dock="Top">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="h1" Text="{Binding SelectedCategory.Name, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding CountText}" Margin="1,2,0,0" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Classes="wideOnly">
+            <Button Classes="icon" ToolTip.Tip="{l:Tr Ui.PetitesAffiches}" Command="{Binding SetPosterSizeCommand}" CommandParameter="0">
+              <TextBlock Classes="icon" Text="&#xE80A;" FontSize="12" />
+            </Button>
+            <Button Classes="icon" ToolTip.Tip="{l:Tr Ui.GrandesAffiches}" Command="{Binding SetPosterSizeCommand}" CommandParameter="2">
+              <TextBlock Classes="icon" Text="&#xF0E2;" FontSize="15" />
+            </Button>
+          </StackPanel>
+        </Grid>
+        <!-- Écran étroit : choix de la catégorie -->
+        <ComboBox Classes="compactOnly vodCategoryPicker" HorizontalAlignment="Stretch" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:Category">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Count, Converter={x:Static ctl:Conv.Count}}" Classes="faint" FontSize="12" Margin="8,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <WrapPanel ItemSpacing="10" LineSpacing="10">
+          <Panel x:Name="FilterBox">
+            <TextBox Text="{Binding Filter}" Watermark="{l:Tr Ui.ChercherDansLaListe}" Padding="34,8,12,8" />
+            <TextBlock Classes="icon" Text="&#xE721;" FontSize="13" HorizontalAlignment="Left" Margin="12,0,0,0" Foreground="{DynamicResource TextMuted}" IsHitTestVisible="False" />
+          </Panel>
+          <ComboBox ItemsSource="{Binding WatchFilterOptions}" SelectedItem="{Binding SelectedWatchFilter}" Width="170" ToolTip.Tip="{l:Tr Vod.WatchFilter}" />
+          <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" Width="180" />
+        </WrapPanel>
+      </StackPanel>
+      <Panel>
+        <!-- Marges sur la grille elle-même (pas en Padding du ScrollViewer) : sinon la largeur disponible
+             n'en tient pas compte et la dernière colonne d'affiches est coupée à droite. -->
+        <ScrollViewer x:Name="GridScroll">
+          <ItemsRepeater x:Name="Repeater" ItemsSource="{Binding Items}">
+            <ItemsRepeater.Layout>
+              <UniformGridLayout MinItemWidth="172" MinItemHeight="320" MinRowSpacing="22" MinColumnSpacing="20" ItemsStretch="Uniform" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+              <DataTemplate x:DataType="core:CatalogItem">
+                <Button Classes="cardButton" VerticalAlignment="Top" Click="OnItemClick" ctl:MenuOnDemand.Template="{StaticResource VodMenu2}">
                   <v:PosterCard />
                 </Button>
               </DataTemplate>

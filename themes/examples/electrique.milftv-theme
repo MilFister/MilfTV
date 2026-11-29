@@ -1,0 +1,129 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Électrique",
+  "author": "MilfTV",
+  "radius": 12,
+  "dark": {
+    "background": "#06071A",
+    "surface": "#121539",
+    "text": "#F2F3FF",
+    "accent": "#4562FF"
+  },
+  "light": {
+    "background": "#EEF0FF",
+    "surface": "#FFFFFF",
+    "text": "#0A0C2E",
+    "accent": "#2F4BE0"
+  },
+  "background": {
+    "kind": "gradient",
+    "colors": [
+      "#232A8C",
+      "#0B0D2E",
+      "#06071A"
+    ],
+    "angle": 165,
+    "dim": 55,
+    "blur": 0
+  },
+  "effects": {
+    "hover": "zoom",
+    "shadows": true,
+    "motion": "normal"
+  },
+  "nav": {
+    "position": "top",
+    "items": [
+      {
+        "key": "home",
+        "hidden": false
+      },
+      {
+        "key": "series",
+        "hidden": false
+      },
+      {
+        "key": "movies",
+        "hidden": false
+      },
+      {
+        "key": "live",
+        "hidden": false
+      },
+      {
+        "key": "guide",
+        "hidden": false
+      },
+      {
+        "key": "favorites",
+        "hidden": false
+      },
+      {
+        "key": "recordings",
+        "hidden": false
+      }
+    ]
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "hero",
+        "line": 0,
+        "span": 12,
+        "showTitle": true,
+        "size": "l",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 2,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recommended",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "mylist",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "hero { height: 520; }\nhero-title { font-size: 50; font-weight: black; }\ntopbar { background: alpha(black, 30%); }\n@compact {\n  hero { height: 400; }\n}"
+}

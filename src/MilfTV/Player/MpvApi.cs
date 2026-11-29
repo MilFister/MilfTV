@@ -121,6 +121,7 @@ internal static class MpvApi
     /// <summary>Emplacement du vulkan-1.dll réellement utilisé (journal), ou null s'il n'est pas chargé.</summary>
     public static string? VulkanPath()
     {
+        if (!OperatingSystem.IsWindows()) return null;
         var h = GetModuleHandleW("vulkan-1.dll");
         if (h == IntPtr.Zero) return null;
         var sb = new System.Text.StringBuilder(520);
@@ -133,6 +134,8 @@ internal static class MpvApi
     private static IntPtr Resolve(string name, Assembly asm, DllImportSearchPath? path)
     {
         if (name != Lib) return IntPtr.Zero;
+        // Android : bibliothèques du paquet (libmpv-android), chargées par leur nom.
+        if (OperatingSystem.IsAndroid()) return NativeLibrary.TryLoad("libmpv.so", out var so) ? so : IntPtr.Zero;
         PreferSystemVulkan();
         foreach (var dir in new[] { AppContext.BaseDirectory, Path.GetDirectoryName(Environment.ProcessPath) ?? "" })
         {

@@ -263,7 +263,18 @@ public static class Updates
 /// <summary>Version de l'application telle qu'affichée (avec le suffixe des bêtas, sans l'identifiant de commit).</summary>
 public static class AppVersion
 {
+    /// <summary>Dépôt GitHub de l'application (code source, versions, signalement de bugs).</summary>
+    public const string RepositoryUrl = "https://github.com/MilFister/MilfTV";
+
     public static string Display { get; } = Read();
+
+    /// <summary>Date de construction (métadonnée BuildTime), pour distinguer deux constructions d'une même version.</summary>
+    public static DateTimeOffset? BuildTime { get; } =
+        typeof(AppVersion).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "BuildTime")?.Value is { } v
+        && DateTimeOffset.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var t) ? t : null;
+
+    /// <summary>Version et date de construction locale, pour le journal (ex. « 1.0.0-beta.3, construite le 24/11/2026 22:40 »).</summary>
+    public static string DisplayWithBuild => BuildTime is { } t ? $"{Display}, construite le {t.ToLocalTime():dd/MM/yyyy HH:mm}" : Display;
 
     private static string Read()
     {

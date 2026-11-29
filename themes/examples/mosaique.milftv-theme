@@ -1,0 +1,129 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Mosaïque",
+  "author": "MilfTV",
+  "radius": 20,
+  "dark": {
+    "background": "#120B24",
+    "surface": "#231740",
+    "text": "#F7F2FF",
+    "accent": "#FF4FA3"
+  },
+  "light": {
+    "background": "#FBF5FF",
+    "surface": "#FFFFFF",
+    "text": "#22113A",
+    "accent": "#D61F7C"
+  },
+  "background": {
+    "kind": "gradient",
+    "colors": [
+      "#3B1361",
+      "#120B24",
+      "#0B2A3A"
+    ],
+    "angle": 135,
+    "dim": 55,
+    "blur": 0
+  },
+  "effects": {
+    "hover": "glow",
+    "shadows": true,
+    "motion": "slow"
+  },
+  "nav": {
+    "position": "rail",
+    "items": []
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "greeting",
+        "line": 0,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "shortcuts",
+        "line": 0,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "hero",
+        "line": 1,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 1,
+        "span": 6,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 2,
+        "span": 6,
+        "showTitle": true,
+        "card": "mini",
+        "size": "m",
+        "arrange": "grid",
+        "max": 12
+      },
+      {
+        "type": "recentseries",
+        "line": 2,
+        "span": 6,
+        "showTitle": true,
+        "card": "mini",
+        "size": "m",
+        "arrange": "grid",
+        "max": 12
+      },
+      {
+        "type": "recommended",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "card": "mini",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "mylist",
+        "line": 4,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "because1",
+        "line": 4,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "block { radius: 20; }\nhero { radius: 26; }\ncard { radius: 14; }\nsidebar { background: alpha(black, 30%); border-color: transparent; }"
+}

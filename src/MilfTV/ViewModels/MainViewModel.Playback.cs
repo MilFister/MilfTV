@@ -28,8 +28,8 @@ public sealed partial class MainViewModel
                         Push(new SeriesDetailViewModel(this, s));
                         return;
                     }
-                    Player.IsMini = false;
-                    await Player.PlayEpisodeAsync(s, episode, season.Episodes);
+                    // Même chemin que les autres lectures : vers l'appareil de diffusion s'il est actif.
+                    await PlayEpisodeAsync(s, episode, season.Episodes);
                     break;
                 case ContentKind.Live when c.ChannelById.TryGetValue(e.ItemId, out var ch):
                     await PlayChannelAsync(ch, null);
@@ -48,6 +48,7 @@ public sealed partial class MainViewModel
     public async Task PlayEpisodeAsync(Series s, Episode e, IEnumerable<Episode> season, bool fromStart = false)
     {
         if (Lib.IsHidden(s) && !await RequestPinAsync()) return;
+        if (Cast.IsActive) { await Cast.PlayAsync(s, s, e, fromStart); return; }
         Player.IsMini = false;
         await Player.PlayEpisodeAsync(s, e, season, fromStart);
     }

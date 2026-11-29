@@ -1,0 +1,84 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Version Android de MilfTV (téléphones et tablettes). Le code commun est celui de src\MilfTV (lié, pas copié) ;
+       ce projet ajoute l'activité Android, les services du système, la coque d'interface mobile et libmpv-android.
+       Les fichiers propres à Windows (fenêtres, WebView2, point d'entrée) sont exclus ci-dessous. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Même nom d'assembly que sous Windows : les ressources (avares://MilfTV/…) et les vues gardent leurs adresses. -->
+    <AssemblyName>MilfTV</AssemblyName>
+    <RootNamespace>MilfTV</RootNamespace>
+    <ApplicationId>io.github.milfister.milftv</ApplicationId>
+    <ApplicationTitle>MilfTV</ApplicationTitle>
+    <Version>1.0.0-beta.3</Version>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- versionCode (ApplicationVersion) et signature des versions publiées : ..\AndroidRelease.props. -->
+    <!-- Téléphones et tablettes ARM 64 bits (la quasi-totalité aujourd'hui) et émulateur x86_64. -->
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <NoWarn>$(NoWarn);CA1416;CS0618;XA4218</NoWarn>
+    <!-- Vues créées par leur nom (ViewLocator) : on ne laisse pas l'éditeur de liens retirer le code de l'application. -->
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="MilfTV" RootMode="All" />
+    <!-- Date de construction (UTC) : affichée avec le numéro de version pour distinguer deux constructions. -->
+    <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />
+  </ItemGroup>
+
+  <!-- Espaces de noms Android ajoutés d'office : en conflit avec Avalonia (Application, Button…) dans le code commun. -->
+  <ItemGroup>
+    <Using Remove="Android.App" />
+    <Using Remove="Android.Widget" />
+    <Using Remove="Android.OS" />
+    <Using Remove="Android.Content" />
+    <Using Remove="Android.Views" />
+    <Using Remove="Android.Runtime" />
+  </ItemGroup>
+
+  <!-- Code commun -->
+  <PropertyGroup>
+    <SharedDir>..\MilfTV\</SharedDir>
+    <SharedExclude>$(SharedDir)obj\**;$(SharedDir)bin\**;$(SharedDir)Program.cs;$(SharedDir)Views\MainWindow*.cs;$(SharedDir)Views\RemoteGateWindow.axaml.cs;$(SharedDir)Controls\TrailerHost.cs;$(SharedDir)ViewModels\DevScript.cs</SharedExclude>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SharedDir)**\*.cs" Exclude="$(SharedExclude)" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="$(SharedDir)**\*.axaml" Exclude="$(SharedDir)obj\**;$(SharedDir)bin\**;$(SharedDir)Views\MainWindow.axaml;$(SharedDir)Views\RemoteGateWindow.axaml" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="$(SharedDir)Assets\**" Exclude="$(SharedDir)Assets\milftv.ico" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Licences des composants (Paramètres › Données et à propos). -->
+    <AvaloniaResource Include="..\..\THIRD-PARTY-NOTICES.md" Link="Assets\THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <!-- libmpv pour Android (libmpv-android, GPL-3.0, Maven Central dev.jdtech.mpv:libmpv), avec FFmpeg.
+       Fichier non versionné (49 Mo) : voir la section Build du README. -->
+  <ItemGroup>
+    <AndroidLibrary Include="..\..\native\android\libmpv-1.1.0.aar" Bind="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="11.3.23" />
+    <!-- Android 16 et Google Play : bibliothèques natives alignées sur des pages mémoire de 16 Ko. libSkiaSharp 2.88 (celle
+         d'Avalonia 11.3) ne l'est pas : SkiaSharp 3, que recommande Avalonia pour la branche 11 (la version Windows garde 2.88). -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <!-- Compilent le code commun ; inactifs sur Android (DPAPI et mises à jour Velopack sont propres à Windows). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <Import Project="..\AndroidRelease.props" />
+
+</Project>

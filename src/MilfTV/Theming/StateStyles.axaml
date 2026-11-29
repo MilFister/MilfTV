@@ -1,0 +1,29 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MilfTV.Theming.StateStyles">
+  <!-- États qui doivent rester reconnaissables quel que soit le thème : ajoutés après la feuille de style du thème
+       (ThemeService), ils l'emportent sur ses règles « button { … } ». Couleurs Success / SuccessHover / SuccessPressed /
+       OnSuccess calculées par ThemeService à partir de la couleur de succès du thème. -->
+
+  <!-- Déjà vu : bouton coche (fiche film), série, saison et épisode marqués comme vus. -->
+  <Style Selector="Button.watched">
+    <Setter Property="Background" Value="{DynamicResource Success}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Success}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnSuccess}" />
+  </Style>
+  <Style Selector="Button.watched /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Success}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Success}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnSuccess}" />
+  </Style>
+  <Style Selector="Button.watched:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SuccessHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnSuccess}" />
+  </Style>
+  <Style Selector="Button.watched:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SuccessPressed}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource SuccessPressed}" />
+    <Setter Property="Foreground" Value="{DynamicResource OnSuccess}" />
+  </Style>
+</Styles>

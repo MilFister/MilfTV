@@ -32,6 +32,24 @@ public sealed class WatchEntry
         }
     }
     public string When => TextNorm.RelativeAgo(UpdatedAt);
+
+    // ───── Épisodes : saison et numéro lus dans le sous-titre (« S02E05 · Titre ») ─────
+
+    private static readonly System.Text.RegularExpressions.Regex CodeRx =
+        new(@"^\s*S(\d{1,3})\s*E(\d{1,4})\s*(?:·\s*)?(.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public int Season => Kind == ContentKind.Episode && Subtitle is { } s && CodeRx.Match(s) is { Success: true } m ? int.Parse(m.Groups[1].Value) : 0;
+    public int EpisodeNumber => Kind == ContentKind.Episode && Subtitle is { } s && CodeRx.Match(s) is { Success: true } m ? int.Parse(m.Groups[2].Value) : 0;
+    /// <summary>Titre de l'épisode seul (sans le code).</summary>
+    public string? EpisodeTitle => Kind == ContentKind.Episode && Subtitle is { } s && CodeRx.Match(s) is { Success: true } m
+        ? (m.Groups[3].Value.Trim() is { Length: > 0 } t ? t : null) : null;
+    public bool HasEpisodeCode => Season > 0 || EpisodeNumber > 0;
+    /// <summary>Repère court sur l'affiche : « S2 · É5 ».</summary>
+    public string EpisodeBadge => HasEpisodeCode ? Loc.T("Home.EpisodeBadge", Season, EpisodeNumber) : "";
+    /// <summary>« Saison 2 · Épisode 5 ».</summary>
+    public string EpisodeLabel => HasEpisodeCode ? Loc.T("Home.SeasonEpisode", Season, EpisodeNumber) : Subtitle ?? "";
+    /// <summary>Sous-titre lisible : « Saison 2 · Épisode 5 · Titre » pour un épisode, sinon le sous-titre enregistré.</summary>
+    public string? DisplaySubtitle => HasEpisodeCode ? (EpisodeTitle is { } t ? EpisodeLabel + " · " + t : EpisodeLabel) : Subtitle;
 }
 
 public enum RecordingStatus { Scheduled, Recording, Completed, Failed, Cancelled }
@@ -508,6 +526,97 @@ public static class UserDataStore
         {
             Db.Exec(c, "DETACH DATABASE bk");
         }
+    }
+
+    // ───────────── Configuration distante : historique, « Ma liste » et favoris partagés ─────────────
+
+    /// <summary>Lignes partagées entre les appareils (les enregistrements restent propres à chaque appareil).</summary>
+    public static (List<Core.RemoteConfig.WatchRow> Watch, List<Core.RemoteConfig.ListRow> Watchlist, List<Core.RemoteConfig.ListRow> Favorites) ExportSharedRows()
+    {
+        using var c = Open();
+        var watch = new List<Core.RemoteConfig.WatchRow>();
+        using (var cmd = Db.Command(c, "SELECT * FROM watch"))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+                watch.Add(new Core.RemoteConfig.WatchRow
+                {
+                    Profile = r.GetString(r.GetOrdinal("profile")),
+                    Source = r.GetString(r.GetOrdinal("source")),
+                    Key = r.GetString(r.GetOrdinal("key")),
+                    Kind = r.GetString(r.GetOrdinal("kind")),
+                    ItemId = r.GetString(r.GetOrdinal("item_id")),
+                    ParentId = r.GetStringOrNull(r.GetOrdinal("parent_id")),
+                    Title = r.GetString(r.GetOrdinal("title")),
+                    Subtitle = r.GetStringOrNull(r.GetOrdinal("subtitle")),
+                    Image = r.GetStringOrNull(r.GetOrdinal("image")),
+                    Position = r.GetDouble(r.GetOrdinal("position")),
+                    Duration = r.GetDouble(r.GetOrdinal("duration")),
+                    Watched = r.GetInt32(r.GetOrdinal("watched")) != 0,
+                    Updated = r.GetInt64(r.GetOrdinal("updated")),
+                });
+        List<Core.RemoteConfig.ListRow> List(string sql)
+        {
+            var list = new List<Core.RemoteConfig.ListRow>();
+            using var cmd = Db.Command(c, sql);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) list.Add(new Core.RemoteConfig.ListRow { Profile = r.GetString(0), Source = r.GetString(1), Key = r.GetString(2), Added = r.GetInt64(3) });
+            return list;
+        }
+        return (watch, List("SELECT profile, source, key, added FROM watchlist"), List("SELECT '', source, key, added FROM favorites"));
+    }
+
+    /// <summary>Applique les lignes fusionnées : seules les différences avec l'état local sont écrites (une ligne
+    /// ajoutée entre-temps par la lecture en cours n'est pas effacée).</summary>
+    public static void ApplySharedRows(
+        IReadOnlyList<Core.RemoteConfig.WatchRow> watch, IReadOnlyList<Core.RemoteConfig.WatchRow> localWatch,
+        IReadOnlyList<Core.RemoteConfig.ListRow> watchlist, IReadOnlyList<Core.RemoteConfig.ListRow> localWatchlist,
+        IReadOnlyList<Core.RemoteConfig.ListRow> favorites, IReadOnlyList<Core.RemoteConfig.ListRow> localFavorites)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        void Exec(string sql, params (string, object?)[] args)
+        {
+            using var cmd = Db.Command(c, sql, args);
+            cmd.Transaction = tx;
+            cmd.ExecuteNonQuery();
+        }
+        var lw = localWatch.ToDictionary(x => x.Id);
+        foreach (var w in watch)
+        {
+            if (lw.Remove(w.Id, out var old) && old.SameAs(w) && old.Title == w.Title && old.Subtitle == w.Subtitle && old.Image == w.Image) continue;
+            Exec("""
+                INSERT INTO watch(profile,source,key,kind,item_id,parent_id,title,subtitle,image,position,duration,watched,updated)
+                VALUES($pr,$s,$k,$kind,$id,$p,$t,$st,$img,$pos,$dur,$w,$u)
+                ON CONFLICT(profile,source,key) DO UPDATE SET kind=$kind,item_id=$id,parent_id=$p,title=$t,subtitle=$st,image=$img,
+                    position=$pos,duration=$dur,watched=$w,updated=$u
+                """, ("$pr", w.Profile), ("$s", w.Source), ("$k", w.Key), ("$kind", w.Kind), ("$id", w.ItemId), ("$p", w.ParentId),
+                ("$t", w.Title), ("$st", w.Subtitle), ("$img", w.Image), ("$pos", w.Position), ("$dur", w.Duration),
+                ("$w", w.Watched ? 1 : 0), ("$u", w.Updated));
+        }
+        foreach (var gone in lw.Values)
+            Exec("DELETE FROM watch WHERE profile=$pr AND source=$s AND key=$k", ("$pr", gone.Profile), ("$s", gone.Source), ("$k", gone.Key));
+
+        void Sync(IReadOnlyList<Core.RemoteConfig.ListRow> merged, IReadOnlyList<Core.RemoteConfig.ListRow> local, bool favorites)
+        {
+            var before = local.Select(x => x.Id).ToHashSet();
+            var after = merged.Select(x => x.Id).ToHashSet();
+            foreach (var x in merged.Where(x => !before.Contains(x.Id)))
+                if (favorites) Exec("INSERT OR IGNORE INTO favorites(source,key,added) VALUES($s,$k,$a)", ("$s", x.Source), ("$k", x.Key), ("$a", x.Added));
+                else Exec("INSERT OR IGNORE INTO watchlist(profile,source,key,added) VALUES($pr,$s,$k,$a)", ("$pr", x.Profile), ("$s", x.Source), ("$k", x.Key), ("$a", x.Added));
+            foreach (var x in local.Where(x => !after.Contains(x.Id)))
+                if (favorites) Exec("DELETE FROM favorites WHERE source=$s AND key=$k", ("$s", x.Source), ("$k", x.Key));
+                else Exec("DELETE FROM watchlist WHERE profile=$pr AND source=$s AND key=$k", ("$pr", x.Profile), ("$s", x.Source), ("$k", x.Key));
+        }
+        Sync(watchlist, localWatchlist, false);
+        Sync(favorites, localFavorites, true);
+        tx.Commit();
+    }
+
+    /// <summary>Vide l'historique, « Ma liste » et les favoris (nouveau départ sans la configuration distante).</summary>
+    public static void ClearSharedRows()
+    {
+        using var c = Open();
+        Db.Exec(c, "DELETE FROM watch; DELETE FROM watchlist; DELETE FROM favorites;");
     }
 
     /// <summary>Nombre de lignes des tables utilisateur (contrôle, tests).</summary>

@@ -1,0 +1,52 @@
+<UserControl xmlns:l="using:MilfTV.Localization"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:cast="using:MilfTV.Core.Cast"
+             x:Class="MilfTV.Views.CastPickerView"
+             x:DataType="vm:CastPickerViewModel">
+  <Border Classes="card" Width="480" Padding="26" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 24 60 0 #66000000">
+    <StackPanel Spacing="14">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Classes="icon" Text="&#xEC15;" FontSize="20" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+        <TextBlock Classes="h2" Text="{l:Tr Cast.PickerTitle}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Classes="muted" FontSize="13" LineHeight="19" TextWrapping="Wrap" Text="{l:Tr Cast.PickerIntro}" />
+
+      <!-- Appareils trouvés -->
+      <ItemsControl ItemsSource="{Binding Devices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="cast:CastDevice">
+            <Button Classes="soft" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,10"
+                    Command="{ReflectionBinding $parent[UserControl].DataContext.SelectCommand}" CommandParameter="{Binding}">
+              <Grid ColumnDefinitions="Auto,*">
+                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+                  <TextBlock Classes="icon" Text="&#xE7F4;" FontSize="18" Foreground="{DynamicResource Accent}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsSearching}">
+        <Arc Classes="spinner small" />
+        <TextBlock Classes="muted" VerticalAlignment="Center" Text="{l:Tr Cast.Searching}" />
+      </StackPanel>
+      <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13" LineHeight="19" Text="{l:Tr Cast.None}" IsVisible="{Binding IsEmpty}" />
+
+      <WrapPanel ItemsAlignment="End" ItemSpacing="10" LineSpacing="10" Margin="0,6,0,0">
+        <Button Classes="flat" Content="{l:Tr Cast.SearchAgain}" Command="{Binding SearchCommand}" IsEnabled="{Binding !IsSearching}" />
+        <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelCommand}" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -9,7 +9,13 @@ public sealed class SeriesProgress
     public required Series Series { get; init; }
     public required WatchEntry LastEpisode { get; init; }
     public int WatchedCount { get; init; }
-    public string Label => LastEpisode.Subtitle ?? "";
+    /// <summary>« Saison 2 · Épisode 5 » (ou le sous-titre enregistré s'il n'a pas de code).</summary>
+    public string Label => LastEpisode.EpisodeLabel;
+    /// <summary>Repère sur l'affiche : « S2 · É5 ».</summary>
+    public string Badge => LastEpisode.EpisodeBadge;
+    public bool HasBadge => LastEpisode.HasEpisodeCode;
+    /// <summary>Deuxième ligne : épisode terminé, ou temps restant.</summary>
+    public string State => LastEpisode.Watched ? Localization.Loc.T("Home.EpisodeDone") : LastEpisode.RemainingText is { Length: > 0 } r ? r : LastEpisode.EpisodeTitle ?? "";
     public double Progress => LastEpisode.Watched ? 100 : LastEpisode.Progress;
 }
 
@@ -49,6 +55,23 @@ public sealed partial class Library
         }
         ProfileChanged?.Invoke();
         ParentalChanged?.Invoke();
+        FavoritesChanged?.Invoke();
+    }
+
+    /// <summary>Historique, « Ma liste » et favoris réécrits en base par la synchronisation distante pendant l'utilisation :
+    /// relus, affiches mises à jour (VU, EN COURS, favoris), pages prévenues. Appelé sur le fil de l'interface.</summary>
+    public async Task ReloadUserDataAsync()
+    {
+        if (Catalog is not { } c || Source is not { } src) return;
+        var favs = await Task.Run(() =>
+        {
+            LoadProfileState(src);
+            return UserDataStore.GetFavorites(src.Id);
+        });
+        // Source ou catalogue changés entre-temps : leur propre chargement a déjà relu la base.
+        if (!ReferenceEquals(Source, src) || !ReferenceEquals(Catalog, c)) return;
+        foreach (var ch in c.Channels) ch.IsFavorite = favs.Contains(ch.Key);
+        ApplyProfileFlags(c);
         FavoritesChanged?.Invoke();
     }
 

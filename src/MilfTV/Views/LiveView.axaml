@@ -7,10 +7,41 @@
              xmlns:img="using:MilfTV.Images"
              x:Class="MilfTV.Views.LiveView"
              x:DataType="vm:LiveViewModel">
-  <Grid x:Name="LayoutRoot" ColumnDefinitions="270,*,400" Margin="16,4,16,16">
+  <UserControl.Resources>
+    <!-- Menus contextuels des éléments : créés à la première ouverture (Controls/MenuOnDemand.cs). -->
+    <Template x:Key="LiveMenu1">
+      <ContextMenu x:DataType="core:Category">
+                    <MenuItem Header="{l:Tr Ui.VerrouillerDeverrouillerControleParental}"
+                              Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleCategoryLockCommand}" CommandParameter="{Binding}" />
+      </ContextMenu>
+    </Template>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <!-- Colonne et marges posées par style (et non dans l'élément) pour que l'écran étroit puisse les changer. -->
+    <Style Selector="Grid#LayoutRoot">
+      <Setter Property="Margin" Value="16,4,16,16" />
+    </Style>
+    <Style Selector="DockPanel#ChannelArea">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="16,0" />
+    </Style>
+    <!-- Écran étroit : liste des chaînes seule (catégorie dans une liste déroulante), un appui lance la chaîne. -->
+    <Style Selector=":is(Control).compact Grid#LayoutRoot">
+      <Setter Property="Margin" Value="0,0,0,0" />
+    </Style>
+    <Style Selector=":is(Control).compact DockPanel#ChannelArea">
+      <Setter Property="Margin" Value="10,0" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+    </Style>
+    <Style Selector=":is(Control).compact TextBlock.h1">
+      <Setter Property="FontSize" Value="22" />
+    </Style>
+  </UserControl.Styles>
+  <Grid x:Name="LayoutRoot" ColumnDefinitions="270,*,400">
 
     <!-- ── Catégories ── -->
-    <Border Classes="panel" Padding="10,14,6,10">
+    <Border Classes="panel wideOnly" Padding="10,14,6,10">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="6,0,8,8">
           <TextBlock Classes="h3" Text="{l:Tr Ui.Categories}" />
@@ -19,13 +50,7 @@
         <ListBox Classes="clean" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="core:Category">
-              <Grid ColumnDefinitions="*,Auto,Auto" Background="Transparent">
-                <Grid.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="{l:Tr Ui.VerrouillerDeverrouillerControleParental}"
-                              Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleCategoryLockCommand}" CommandParameter="{Binding}" />
-                  </ContextMenu>
-                </Grid.ContextMenu>
+              <Grid ColumnDefinitions="*,Auto,Auto" Background="Transparent" ctl:MenuOnDemand.Template="{StaticResource LiveMenu1}">
                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="13.5" />
                 <TextBlock Grid.Column="1" Classes="icon" Text="&#xE72E;" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="6,0,0,0" IsVisible="{Binding IsLocked}" />
                 <TextBlock Grid.Column="2" Text="{Binding Count, Converter={x:Static ctl:Conv.Count}}" Classes="faint" FontSize="12" Margin="8,0,2,0" VerticalAlignment="Center" />
@@ -37,8 +62,25 @@
     </Border>
 
     <!-- ── Chaînes ── -->
-    <DockPanel Grid.Column="1" Margin="16,0">
-      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,4,0,12">
+    <DockPanel x:Name="ChannelArea">
+      <!-- Écran étroit : catégorie et recherche sur deux lignes -->
+      <StackPanel DockPanel.Dock="Top" Classes="compactOnly" Spacing="8" Margin="4,6,4,10">
+        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:Category">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding Count, Converter={x:Static ctl:Conv.Count}}" Classes="faint" FontSize="12" Margin="8,0,0,0" />
+              </Grid>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Panel>
+          <TextBox Text="{Binding Filter}" Watermark="{l:Tr Ui.ChercherDansLaListe}" Padding="34,8,12,8" />
+          <TextBlock Classes="icon" Text="&#xE721;" FontSize="13" HorizontalAlignment="Left" Margin="12,0,0,0" Foreground="{DynamicResource TextMuted}" IsHitTestVisible="False" VerticalAlignment="Center" />
+        </Panel>
+      </StackPanel>
+      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,4,0,12" Classes="wideOnly">
         <StackPanel VerticalAlignment="Center">
           <TextBlock Classes="h1" Text="{Binding SelectedCategory.Name, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
           <TextBlock Classes="muted" Text="{Binding ChannelCountText}" Margin="1,2,0,0" />
@@ -50,7 +92,7 @@
       </Grid>
       <Panel>
         <ListBox x:Name="ChannelList" Classes="clean" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}"
-                 DoubleTapped="OnChannelDoubleTapped" KeyDown="OnChannelKeyDown">
+                 DoubleTapped="OnChannelDoubleTapped" Tapped="OnChannelTapped" KeyDown="OnChannelKeyDown">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="core:LiveChannel">
               <Grid ColumnDefinitions="40,70,*,Auto" Height="54" Background="Transparent">

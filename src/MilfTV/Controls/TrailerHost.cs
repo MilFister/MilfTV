@@ -129,20 +129,7 @@ public sealed partial class TrailerHost : Panel
     public void TogglePause() => _surface.Execute("window.milftv && window.milftv.togglePause()");
 
     /// <summary>Extrait l'identifiant YouTube d'une clé ou d'une URL (watch?v=, youtu.be/, embed/, shorts/…). Null si invalide.</summary>
-    public static string? ParseYoutubeId(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw)) return null;
-        var s = raw.Trim();
-        if (YoutubeIdRegex().IsMatch(s)) return s;
-        var m = YoutubeUrlRegex().Match(s);
-        return m.Success ? m.Groups[1].Value : null;
-    }
-
-    [GeneratedRegex(@"^[A-Za-z0-9_-]{11}$")]
-    private static partial Regex YoutubeIdRegex();
-
-    [GeneratedRegex(@"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|embed/|v/|shorts/|live/))([A-Za-z0-9_-]{11})", RegexOptions.IgnoreCase)]
-    private static partial Regex YoutubeUrlRegex();
+    public static string? ParseYoutubeId(string? raw) => YoutubeIds.Parse(raw);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

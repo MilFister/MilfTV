@@ -40,13 +40,48 @@ public partial class App : Application
         catch (Exception ex) { Log.Warn("Nettoyage des extractions : " + ex.Message); }
     }
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        // Un contrôle masqué par un style (menu en icônes seules, bloc étroit, écran de téléphone…) n'est pas remesuré
+        // par Avalonia : son parent garderait sa taille d'avant. Le contrôle et son parent sont donc recalculés à chaque changement
+        // venu d'un style. Pas pour les autres : les listes virtualisées masquent et réaffichent leurs éléments recyclés pendant
+        // leur propre mesure, et les recalculer relancerait la mise en page en boucle (saccades au défilement).
+        Avalonia.Visual.IsVisibleProperty.Changed.AddClassHandler<Avalonia.Layout.Layoutable>((c, e) =>
+        {
+            if (e.Priority <= Avalonia.Data.BindingPriority.LocalValue) return;
+            c.InvalidateMeasure();
+            (Avalonia.VisualTree.VisualExtensions.GetVisualParent(c) as Avalonia.Layout.Layoutable)?.InvalidateMeasure();
+        });
+    }
+
+#if !ANDROID
+    private static MainWindow OpenMainWindow(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        Core.RemoteConfig.RemoteConfigService.MarkStartupOver();
+        var vm = new MainViewModel();
+        var window = new MainWindow { DataContext = vm };
+        desktop.MainWindow = window;
+        desktop.ShutdownRequested += (_, _) => vm.Shutdown();
+        Updates.Downloaded += v => vm.Toast(Localization.Loc.T("Update.ReadyTitle"), Localization.Loc.T("Update.ReadyMsg", v));
+        Updates.Start();
+        Core.RemoteConfig.RemoteConfigService.StartBackground();
+        return window;
+    }
+#endif
 
     public override void OnFrameworkInitializationCompleted()
     {
         var firstRun = SettingsStore.IsFirstRun;
         if (!SettingsStore.IsLoaded) SettingsStore.Load();
         Localization.Loc.SetLanguage(SettingsStore.Current.Language);
+        // Configuration distante (une fois les textes chargés, pour ses messages) : configuration rejointe à adopter,
+        // puis synchronisation rapide si la clé est mémorisée ; elle peut réécrire les réglages, relus ensuite.
+        if (Core.RemoteConfig.RemoteConfigService.Startup())
+        {
+            SettingsStore.Load();
+            Localization.Loc.SetLanguage(SettingsStore.Current.Language);
+        }
         SettingsStore.EnsureProfiles();
         if (firstRun)
         {
@@ -54,6 +89,9 @@ public partial class App : Application
             SettingsStore.Current.AudioLanguages = Localization.Loc.DefaultAudioLanguages(Localization.Loc.Lang);
             SettingsStore.Current.SubtitleLanguages = Localization.Loc.DefaultSubtitleLanguages(Localization.Loc.Lang);
         }
+        // Copies temporaires des fichiers choisis sous Android (sauvegarde lue, clé privée) : effacées.
+        _ = Task.Run(Views.PickedFiles.CleanupImports);
+        ThemeService.SetCustomThemes(SettingsStore.Current.CustomThemes);
         ThemeService.Apply(SettingsStore.Current.ThemeMode, SettingsStore.Current.ColorTheme);
         if (PlatformSettings is { } ps)
             ps.ColorValuesChanged += (_, _) =>
@@ -68,20 +106,47 @@ public partial class App : Application
             e.Handled = true;
             try
             {
-                if ((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow?.DataContext is MainViewModel main)
+                if (((ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow?.DataContext
+                     ?? (ApplicationLifetime as ISingleViewApplicationLifetime)?.MainView?.DataContext) is MainViewModel main)
                     main.Toast(Localization.Loc.T("Err.Unexpected"), e.Exception.GetBaseException().Message, true);
             }
             catch { /* on ne relance pas d'erreur depuis le filet de sécurité */ }
         };
 
+#if ANDROIDTV
+        // Android TV : coque pour la télécommande (projet src/MilfTV.AndroidTV).
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+            single.MainView = Views.Tv.TvShell.CreateRoot();
+#elif ANDROID
+        // Android : une seule vue (le mot de passe de la configuration distante d'abord, si besoin).
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+            single.MainView = Views.Mobile.MobileShell.CreateRoot();
+#else
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var vm = new MainViewModel();
-            desktop.MainWindow = new MainWindow { DataContext = vm };
-            desktop.ShutdownRequested += (_, _) => vm.Shutdown();
-            Updates.Downloaded += v => vm.Toast(Localization.Loc.T("Update.ReadyTitle"), Localization.Loc.T("Update.ReadyMsg", v));
-            Updates.Start();
+            if (Core.RemoteConfig.RemoteConfigService.NeedsPassword)
+            {
+                // Configuration distante : mot de passe d'abord (fréquence choisie à sa création), puis MilfTV.
+                var gate = new RemoteGateWindow();
+                gate.Unlocked += () =>
+                {
+                    // La synchronisation a pu mettre à jour les réglages : relus avant l'ouverture.
+                    SettingsStore.Load();
+                    Localization.Loc.SetLanguage(SettingsStore.Current.Language);
+                    SettingsStore.EnsureProfiles();
+                    ThemeService.SetCustomThemes(SettingsStore.Current.CustomThemes);
+        ThemeService.Apply(SettingsStore.Current.ThemeMode, SettingsStore.Current.ColorTheme);
+                    OpenMainWindow(desktop).Show();
+                    gate.Close();
+                };
+                desktop.MainWindow = gate;
+            }
+            else
+            {
+                OpenMainWindow(desktop);
+            }
         }
+#endif
         _ = Task.Run(() => Images.ImageLoader.TrimDiskCache());
         _ = Task.Run(CleanOldExtractions);
         base.OnFrameworkInitializationCompleted();
@@ -100,12 +165,13 @@ public sealed class ViewLocator : IDataTemplate
         // Les pages principales gardent leur vue (défilement, sélection) entre deux navigations.
         if (data is ViewModelBase { KeepView: true } && Views.TryGetValue(data, out var cached) && cached.Parent is null)
             return cached;
-        var view = Create(data);
+        var view = CreateView(data);
         if (view is not null && data is ViewModelBase { KeepView: true }) Views.AddOrUpdate(data, view);
         return view;
     }
 
-    private static Control? Create(object data)
+    /// <summary>Vue d'un modèle (XxxViewModel → XxxView), sans cache.</summary>
+    internal static Control? CreateView(object data)
     {
         var vmType = data.GetType();
         if (!Cache.TryGetValue(vmType, out var viewType))

@@ -16,6 +16,8 @@ public sealed partial class NavItem : ObservableObject
     public required string Icon { get; init; }
     [ObservableProperty] private bool _isActive;
     [ObservableProperty] private string? _badge;
+    /// <summary>Info-bulle (menu en icônes seules : le nom de l'entrée).</summary>
+    public string? Tip { get; init; }
 }
 
 public sealed partial class ToastItem : ObservableObject
@@ -32,6 +34,8 @@ public sealed partial class MainViewModel : ViewModelBase
 {
     public Library Lib => Library.Instance;
     public PlayerViewModel Player { get; }
+    /// <summary>Diffusion vers un Chromecast ou un téléviseur DLNA.</summary>
+    public CastViewModel Cast { get; }
     public Recording.RecordingService Recorder { get; }
 
     public ObservableCollection<NavItem> NavItems { get; } = new();
@@ -47,15 +51,73 @@ public sealed partial class MainViewModel : ViewModelBase
         new NavItem { Key = "recordings", Label = Loc.T("Nav.Recordings"), Icon = Icons.Record },
     };
 
+    /// <summary>Menu : entrées habituelles, mises dans l'ordre du thème, renommées ou masquées par lui.</summary>
     private void BuildNav()
     {
-        NavItems.Clear();
-        foreach (var n in CreateNav())
+        var nav = ThemeService.Nav;
+        NavPosition = nav?.Position is "rail" or "top" ? nav.Position : "left";
+        var rail = NavPosition == "rail";
+        var items = CreateNav().ToList();
+        if (nav is { Items.Count: > 0 })
         {
-            n.IsActive = n.Key == ActiveNav;
-            NavItems.Add(n);
+            int Rank(NavItem n) => nav.Items.FindIndex(i => i.Key == n.Key) is var k and >= 0 ? k : 100 + items.IndexOf(n);
+            items = items.OrderBy(Rank).ToList();
         }
+        NavItems.Clear();
+        foreach (var n in items)
+        {
+            var custom = nav?.Items.FirstOrDefault(i => i.Key == n.Key);
+            if (custom?.Hidden == true) continue;
+            var label = string.IsNullOrWhiteSpace(custom?.Label) ? n.Label : custom.Label.Trim();
+            NavItems.Add(new NavItem { Key = n.Key, Label = label, Icon = n.Icon, Tip = rail ? label : null, IsActive = n.Key == ActiveNav });
+        }
+        // Téléphone : les 4 premières entrées dans la barre du bas, les autres dans « Plus ».
+        BottomNavItems.Clear();
+        // Sans menu choisi par le thème : la barre habituelle (Accueil, Direct, Films, Séries ; le guide est dans « Plus »).
+        var bottom = nav is { Items.Count: > 0 }
+            ? NavItems.Take(4).ToList()
+            : NavItems.Where(n => n.Key is "home" or "live" or "movies" or "series").ToList();
+        foreach (var n in bottom) BottomNavItems.Add(n);
+        MoreNavItems = NavItems.Where(n => !bottom.Contains(n)).ToList();
+        MoreItem = new NavItem { Key = "more", Label = Loc.T("Mobile.More"), Icon = "" };
+        BottomNavItems.Add(MoreItem);
+        UpdateMoreActive();
+        _navSignature = NavSignature();
+        OnPropertyChanged(nameof(RailThemeTip));
+        OnPropertyChanged(nameof(RailSettingsTip));
+        OnPropertyChanged(nameof(RailProfileTip));
     }
+
+    /// <summary>Barre du bas du téléphone : premières entrées du menu, puis « Plus ».</summary>
+    public ObservableCollection<NavItem> BottomNavItems { get; } = new();
+    /// <summary>Entrées du menu qui ne tiennent pas dans la barre du bas (menu « Plus »).</summary>
+    public IReadOnlyList<NavItem> MoreNavItems { get; private set; } = Array.Empty<NavItem>();
+    public NavItem MoreItem { get; private set; } = new() { Key = "more", Label = "", Icon = "" };
+
+    private void UpdateMoreActive() =>
+        MoreItem.IsActive = ActiveNav == "settings" || MoreNavItems.Any(n => n.Key == ActiveNav);
+
+    private string? _navSignature;
+    private static string NavSignature() => ThemeService.Nav is { } n
+        ? n.Position + "|" + string.Join(";", n.Items.Select(i => $"{i.Key}:{i.Hidden}:{i.Label}")) : "";
+
+    /// <summary>Position du menu choisie par le thème : left, rail (icônes seules) ou top.</summary>
+    [ObservableProperty] private string _navPosition = "left";
+    public string? RailThemeTip => NavPosition == "rail" ? Loc.T(IsDark ? "Theme.Light" : "Theme.Dark") : null;
+    public string? RailSettingsTip => NavPosition == "rail" ? Loc.T("Ui.Parametres") : null;
+    public string? RailProfileTip => NavPosition == "rail" ? Lib.Profile?.Name : null;
+
+    private void OnThemeChangedForNav()
+    {
+        IsDark = ThemeService.IsDark;
+        OnPropertyChanged(nameof(RailThemeTip));
+        if (NavSignature() != _navSignature) BuildNav();
+    }
+
+    /// <summary>Page encore accessible (page affichée, page principale en cache ou dans l'historique) :
+    /// l'hôte des pages (Controls/PageHost) garde sa vue, masquée, pour la réafficher sans la reconstruire.</summary>
+    public bool IsPageAlive(object page) =>
+        page == CurrentPage || page is ViewModelBase vm && (_pages.ContainsValue(vm) || _back.Contains(vm));
 
     /// <summary>Changement de langue : menu et pages reconstruits (les textes XAML se mettent à jour seuls).</summary>
     /// <summary>Vide le cache des pages ; chacune se désabonne (sinon elles continuent de réagir en arrière-plan).</summary>
@@ -113,15 +175,37 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public static MainViewModel? Current { get; private set; }
 
+    private bool _remoteRestartAnnounced;
+
     public MainViewModel()
     {
         Current = this;
         BuildNav();
         Loc.LanguageChanged += OnLanguageChanged;
         Player = new PlayerViewModel(this);
+        Cast = new CastViewModel(this);
         Recorder = new Recording.RecordingService(this);
 
-        ThemeService.Changed += () => IsDark = ThemeService.IsDark;
+        ThemeService.Changed += OnThemeChangedForNav;
+        Core.RemoteConfig.RemoteConfigService.RemoteSettingsChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (_remoteRestartAnnounced) return;
+            _remoteRestartAnnounced = true;
+            Toast(Loc.T("Remote.ChangedTitle"), Loc.T("Remote.ChangedMsg"), Loc.T("Remote.Restart"), RestartForRestore);
+        });
+        // Mots de passe enregistrés illisibles (clé de chiffrement de l'appareil perdue) : l'utilisateur est prévenu.
+        Secret.UnreadableFound += () => Dispatcher.UIThread.Post(WarnUnreadableSecrets);
+        if (Secret.HasUnreadable) Dispatcher.UIThread.Post(WarnUnreadableSecrets);
+        // Historique, listes, favoris venus d'un autre appareil : relus tout de suite (pas besoin de redémarrer).
+        Core.RemoteConfig.RemoteConfigService.SharedDataChanged += () => Dispatcher.UIThread.Post(async () =>
+        {
+            try
+            {
+                await Lib.ReloadUserDataAsync();
+                OnWatchChanged();
+            }
+            catch (Exception ex) { Log.Warn("Données partagées : relecture impossible : " + ex.Message); }
+        });
         Lib.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(Library.Source)) RefreshSourceTexts();
@@ -170,6 +254,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         if (!_pages.TryGetValue(key, out var page))
         {
+            using var creating = Perf.Measure("Création de la page " + key);
             page = key switch
             {
                 "home" => new HomeViewModel(this),
@@ -186,6 +271,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         ActiveNav = key;
         foreach (var n in NavItems) n.IsActive = n.Key == key;
+        UpdateMoreActive();
         SetPage(page, clearStack: true);
     }
 
@@ -194,7 +280,8 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_pages.TryGetValue("settings", out var p) && p == old) _pages.Remove("settings");
         // La page a peut-être déjà été reconstruite par OnLanguageChanged : on y rouvre la même section.
-        if (CurrentPage == old) Navigate("settings");
+        if (CurrentPage == old) Navigate("settings"); // SetPage détache l'ancienne page (retirée du cache)
+        else if (!_pages.ContainsValue(old) && !_back.Contains(old)) old.Detach();
         if (CurrentPage is SettingsViewModel s && s != old) s.SelectSectionCommand.Execute(section);
     }
 
@@ -220,9 +307,13 @@ public sealed partial class MainViewModel : ViewModelBase
             _back.Clear();
         }
         CurrentPage?.OnNavigatedFrom();
-        CurrentPage = page;
+        var leaving = CurrentPage;
+        using (Perf.Measure("Page affichée : " + page.GetType().Name)) CurrentPage = page;
+        // Page quittée par le menu, hors cache et hors historique (liste ouverte depuis la recherche, fiche…) : abandonnée.
+        // Sans cela elle restait abonnée aux événements du catalogue et refaisait son travail à chaque mise à jour.
+        if (clearStack && leaving is not null && leaving != page && !_pages.ContainsValue(leaving)) leaving.Detach();
         CanGoBack = _back.Count > 0;
-        page.OnNavigatedTo();
+        using (Perf.Measure("OnNavigatedTo : " + page.GetType().Name)) page.OnNavigatedTo();
     }
 
     [RelayCommand]
@@ -249,7 +340,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         switch (item)
         {
-            case Movie m: Push(new MovieDetailViewModel(this, m)); break;
+            case Movie m: using (Perf.Measure("Création de la fiche film")) Push(new MovieDetailViewModel(this, m)); break;
             case Series s: Push(new SeriesDetailViewModel(this, s)); break;
             case LiveChannel ch: _ = PlayChannelAsync(ch, null); break;
         }
@@ -260,6 +351,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public async Task PlayChannelAsync(LiveChannel ch, IEnumerable<LiveChannel>? zapList)
     {
         if (Lib.IsHidden(ch) && !await RequestPinAsync()) return;
+        // Diffusion en cours : la chaîne part sur l'appareil.
+        if (Cast.IsActive) { await Cast.PlayAsync(ch); return; }
         if (zapList is null && Lib.Catalog is { } c)
             zapList = c.Channels.Where(x => x.CategoryId == ch.CategoryId && !Lib.IsHidden(x));
         Player.IsMini = false; // lancer une lecture depuis l'application rouvre le lecteur complet
@@ -269,6 +362,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public async Task PlayMovieAsync(Movie m, bool fromStart = false)
     {
         if (Lib.IsHidden(m) && !await RequestPinAsync()) return;
+        if (Cast.IsActive) { await Cast.PlayAsync(m, fromStart: fromStart); return; }
         Player.IsMini = false;
         await Player.PlayMovieAsync(m, fromStart);
     }
@@ -279,6 +373,15 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         IsFullscreen = false;
         OnWatchChanged();
+    }
+
+    private bool _unreadableWarned;
+
+    private void WarnUnreadableSecrets()
+    {
+        if (_unreadableWarned) return;
+        _unreadableWarned = true;
+        Toast(Loc.T("Secret.UnreadableTitle"), Loc.T("Secret.UnreadableMsg"), true);
     }
 
     public event Action? WatchChanged;
@@ -412,8 +515,10 @@ public sealed partial class MainViewModel : ViewModelBase
         if (Lib.Source?.Id == src.Id)
         {
             Player.Close();
-            _pages.Remove("home"); _pages.Remove("live"); _pages.Remove("guide");
-            _pages.Remove("movies"); _pages.Remove("series"); _pages.Remove("favorites");
+            // Pages de la source supprimée : retirées du cache et détachées (sinon elles restaient abonnées et se
+            // rechargeaient toutes à l'activation de la source suivante).
+            foreach (var key in new[] { "home", "live", "guide", "movies", "series", "favorites" })
+                if (_pages.Remove(key, out var gone) && gone != CurrentPage && !_back.Contains(gone)) gone.Detach();
             var next = SettingsStore.SourcesFor(Lib.Profile).FirstOrDefault();
             await Lib.ActivateAsync(next);
             if (next is null) SettingsStore.Current.ActiveSourceId = null;
@@ -632,9 +737,12 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void Shutdown()
     {
+        Cast.Shutdown();
         Player.Shutdown();
         Recorder.Shutdown();
         SettingsStore.SaveNow();
+        // Configuration distante : dernières modifications envoyées (quelques secondes au plus).
+        Core.RemoteConfig.RemoteConfigService.SyncOnExit();
         // En dernier : le programme de mise à jour attend la fin de MilfTV pour installer la nouvelle version.
         Updates.ApplyOnExit();
     }
@@ -645,6 +753,13 @@ public sealed partial class MainViewModel : ViewModelBase
     /// celle-ci, puis applique la sauvegarde avant d'ouvrir les données) et ferme normalement.</summary>
     public void RestartForRestore()
     {
+        if (Platform.RestartHandler is { } restart)
+        {
+            Dialog = null;
+            Shutdown();
+            restart();
+            return;
+        }
         // Pas d'installation de mise à jour pendant ce redémarrage : elle remplacerait les fichiers de la nouvelle instance.
         Updates.SkipApplyOnExit = true;
         Backup.StartRestartedInstance();

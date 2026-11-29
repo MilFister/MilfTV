@@ -25,7 +25,7 @@ public sealed partial class FavoritesViewModel : ViewModelBase
 {
     private readonly MainViewModel _main;
 
-    private void OnEpgChanged() => Lib.UpdateNowNext(Channels);
+    private void OnEpgChanged() => Lib.UpdateNowNext(Channels, this);
 
     public override void Detach()
     {
@@ -85,7 +85,7 @@ public sealed partial class FavoritesViewModel : ViewModelBase
 
     [RelayCommand] private void SetTab(string tab) => Tab = int.Parse(tab);
 
-    public override void OnNavigatedTo() => Lib.UpdateNowNext(Channels);
+    public override void OnNavigatedTo() => Lib.UpdateNowNext(Channels, this);
 
     private void Reload()
     {
@@ -109,7 +109,7 @@ public sealed partial class FavoritesViewModel : ViewModelBase
                 if (parts.Length == 2 && parts[0] == "Live" && c.ChannelById.TryGetValue(parts[1], out var ch) && !Lib.IsHidden(ch))
                     Channels.Add(ch);
             }
-            Lib.UpdateNowNext(Channels);
+            Lib.UpdateNowNext(Channels, this);
         }
         OnPropertyChanged(nameof(IsEmptyTab));
         OnPropertyChanged(nameof(EmptyText));
@@ -161,7 +161,7 @@ public sealed partial class RecordingItem : ObservableObject
     };
     public bool IsActive => Entry.Status is RecordingStatus.Scheduled or RecordingStatus.Recording;
     public bool IsRecording => Entry.Status == RecordingStatus.Recording;
-    public bool CanPlay => Entry.FilePath is not null && File.Exists(Entry.FilePath) && Entry.Status != RecordingStatus.Scheduled;
+    public bool CanPlay => PathSafety.IsRecordingFile(Entry.FilePath) && File.Exists(Entry.FilePath) && Entry.Status != RecordingStatus.Scheduled;
     public bool IsFailed => Entry.Status == RecordingStatus.Failed;
 }
 
@@ -206,7 +206,7 @@ public sealed partial class RecordingsViewModel : ViewModelBase
     [RelayCommand]
     private void Play(RecordingItem r)
     {
-        if (r.Entry.FilePath is { } f && File.Exists(f)) _main.Player.PlayFile(f, r.Title);
+        if (r.Entry.FilePath is { } f && PathSafety.IsRecordingFile(f) && File.Exists(f)) _main.Player.PlayFile(f, r.Title);
     }
 
     [RelayCommand]
@@ -219,7 +219,7 @@ public sealed partial class RecordingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task DeleteAsync(RecordingItem r)
     {
-        var hasFile = r.Entry.FilePath is { } f && File.Exists(f);
+        var hasFile = r.Entry.FilePath is { } f && PathSafety.IsRecordingFile(f) && File.Exists(f);
         if (hasFile && !await _main.ConfirmAsync(Loc.T("Rec.DeleteTitle"), Loc.T("Rec.DeleteMessage", r.Title), Loc.T("Common.Delete")))
             return;
         try { if (hasFile) File.Delete(r.Entry.FilePath!); }
@@ -263,7 +263,7 @@ public sealed partial class SearchViewModel : ViewModelBase
         try
         {
             Results = await Task.Run(() => Library.Instance.Search(Query, 120));
-            Library.Instance.UpdateNowNext(Results.Channels);
+            Library.Instance.UpdateNowNext(Results.Channels, this);
         }
         catch (Exception ex)
         {
@@ -316,7 +316,15 @@ public static class LanguageChoice
 
 public sealed partial class ThemeChoice : ObservableObject
 {
-    public required ColorTheme Theme { get; init; }
+    public required AppTheme Theme { get; init; }
+    [ObservableProperty] private ThemePreview? _preview;
     [ObservableProperty] private bool _isSelected;
+    public string Name => Theme.Name;
+    public Avalonia.Media.IBrush? Swatch => (Theme as ColorTheme)?.Swatch;
+    /// <summary>Thème personnalisé : auteur et version unique éventuelle, sous le nom.</summary>
+    public string? Detail => Theme is DefinedTheme { IsCustom: true } d
+        ? string.Join(" · ", new[] { d.Author, !d.HasLight ? Loc.T("ThemeEd.DarkShort") : !d.HasDark ? Loc.T("ThemeEd.LightShort") : null }.Where(x => !string.IsNullOrEmpty(x)))
+        : null;
+    public bool HasDetail => !string.IsNullOrEmpty(Detail);
 }
 

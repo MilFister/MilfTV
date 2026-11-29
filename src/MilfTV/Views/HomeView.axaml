@@ -9,7 +9,14 @@
              xmlns:v="using:MilfTV.Views"
              x:Class="MilfTV.Views.HomeView"
              x:DataType="vm:HomeViewModel">
+  <!-- Accueil en blocs, posés sur une grille de 12 colonnes (disposition du thème, modifiable par glisser-déposer).
+       Les styles des éléments que la feuille de style d'un thème peut changer (bandeau, raccourcis, cartes) sont
+       dans Theming/Styles.axaml : un style posé ici l'emporterait sur celui du thème. -->
   <UserControl.Styles>
+    <!-- Espacement des vignettes d'une rangée (le panneau virtualisé n'a pas d'espacement propre). -->
+    <Style Selector="ctl|Rail.row ItemsControl > ContentPresenter">
+      <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
     <Style Selector="ctl|Rail.row">
       <Setter Property="Margin" Value="-8,0" />
       <Setter Property="ScrollPadding" Value="8,6,8,14" />
@@ -17,370 +24,369 @@
     <Style Selector="Grid.rowHeader">
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
-    <Style Selector="Border.tile">
-      <Setter Property="Background" Value="{DynamicResource Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="16" />
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="BorderBrush" Duration="0:0:0.15" />
-          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
-        </Transitions>
-      </Setter>
+    <!-- Édition de l'accueil -->
+    <Style Selector="Border.editHeader">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="4,2,4,2" />
+      <Setter Property="BoxShadow" Value="0 6 16 0 #55000000" />
     </Style>
-    <Style Selector="Button.cardButton:pointerover Border.tile">
-      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-      <Setter Property="RenderTransform" Value="scale(1.03)" />
+    <Style Selector="Border.editHeader TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+    </Style>
+    <Style Selector="Border.editHeader Button">
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Border.dragHandle">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeAll" />
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="Border.resizeHandle">
+      <Setter Property="Background" Value="{DynamicResource Accent}" />
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="56" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="BoxShadow" Value="0 4 12 0 #55000000" />
+    </Style>
+    <Style Selector=":is(Control).compact Border.resizeHandle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- En édition, le nom du bloc et ses boutons passent au-dessus de son contenu. -->
+    <Style Selector="Panel.editing > Border.homeBlock">
+      <Setter Property="Margin" Value="0,44,0,0" />
+    </Style>
+    <Style Selector="Border.emptyBlock">
+      <Setter Property="Background" Value="{DynamicResource AccentSofter}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource CardRadius}" />
+      <Setter Property="Padding" Value="18" />
+      <Setter Property="MinHeight" Value="90" />
     </Style>
   </UserControl.Styles>
 
-  <ScrollViewer x:Name="MainScroll">
-    <Grid Margin="24,2,24,36" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-
-      <!-- ═══ Mise en avant ═══ -->
-      <Border Height="380" CornerRadius="24" ClipToBounds="True" Background="{DynamicResource Surface}" IsVisible="{Binding HasHero}" Grid.Row="{Binding RowHero}" Margin="0,0,0,30">
-        <Panel>
-          <Image img:ImageLoader.Source="{Binding HeroImage}" img:ImageLoader.DecodeWidth="400" Stretch="UniformToFill" Opacity="0.55">
-            <Image.Effect>
-              <BlurEffect Radius="50" />
-            </Image.Effect>
-          </Image>
-          <Image img:ImageLoader.Source="{Binding HeroBackdrop}" img:ImageLoader.DecodeWidth="1600" Stretch="UniformToFill" />
-          <Border>
-            <Border.Background>
-              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                <GradientStop Color="#F2000000" Offset="0" />
-                <GradientStop Color="#99000000" Offset="0.45" />
-                <GradientStop Color="#00000000" Offset="0.85" />
-              </LinearGradientBrush>
-            </Border.Background>
-          </Border>
-          <Grid ColumnDefinitions="*,Auto" Margin="44,36">
-            <StackPanel VerticalAlignment="Center" Spacing="14" MaxWidth="640" HorizontalAlignment="Left">
-              <Border Classes="badge accent" HorizontalAlignment="Left">
-                <TextBlock Text="{Binding HeroBadge}" />
-              </Border>
-              <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="Bold" Foreground="White"
-                         TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding HeroMeta}" Foreground="#DDFFFFFF" FontSize="14" />
-              <TextBlock Text="{Binding HeroPlot}" Foreground="#CCFFFFFF" FontSize="14.5" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
-                         IsVisible="{Binding HeroPlot, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" LineHeight="22" />
-              <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
-                <Button Classes="accent" Command="{Binding PlayHeroCommand}" Padding="22,12">
-                  <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Classes="icon" Text="&#xE768;" FontSize="15" Foreground="{DynamicResource OnAccent}" />
-                    <TextBlock Text="{l:Tr Ui.Regarder}" FontSize="15" Foreground="{DynamicResource OnAccent}" />
-                  </StackPanel>
-                </Button>
-                <Button Classes="osdText" Command="{Binding OpenHeroCommand}" Padding="20,12" CornerRadius="12">
-                  <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Classes="icon" Text="&#xE946;" FontSize="15" Foreground="White" />
-                    <TextBlock Text="{l:Tr Ui.PlusDInfos}" FontSize="15" Foreground="White" />
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-            </StackPanel>
-            <Border Grid.Column="1" Width="200" Height="300" CornerRadius="16" ClipToBounds="True" VerticalAlignment="Center"
-                    BoxShadow="0 20 50 0 #88000000" IsVisible="{Binding HeroBackdrop, Converter={x:Static StringConverters.IsNullOrEmpty}}">
-              <Image img:ImageLoader.Source="{Binding HeroImage}" img:ImageLoader.DecodeWidth="400" Stretch="UniformToFill" />
+  <UserControl.Resources>
+    <!-- ═══ Vignettes des rangées ═══ -->
+    <v:HomeCardTemplates x:Key="CardTemplates">
+      <!-- Affiche du catalogue -->
+      <DataTemplate x:Key="poster" x:DataType="vm:HomeCard">
+        <Button Classes="cardButton" Width="{Binding Block.PosterWidth}" Command="{Binding Block.Home.OpenCardCommand}" CommandParameter="{Binding}">
+          <v:PosterCard DataContext="{Binding Catalog}" />
+        </Button>
+      </DataTemplate>
+      <DataTemplate x:Key="mini" x:DataType="vm:HomeCard">
+        <Button Classes="cardButton" Width="{Binding Block.PosterWidth}" Command="{Binding Block.Home.OpenCardCommand}" CommandParameter="{Binding}"
+                ToolTip.Tip="{Binding Title}">
+          <v:PosterCard Classes="mini" DataContext="{Binding Catalog}" />
+        </Button>
+      </DataTemplate>
+      <!-- Affiche d'une reprise ou d'une série en cours : saison et épisode -->
+      <DataTemplate x:Key="progress" x:DataType="vm:HomeCard">
+        <Button Classes="cardButton" Width="{Binding Block.PosterWidth}" Command="{Binding Block.Home.OpenCardCommand}" CommandParameter="{Binding}">
+          <StackPanel Spacing="8">
+            <Border Classes="poster" Height="{Binding PosterHeight}">
+              <Panel>
+                <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PlaceholderText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image img:ImageLoader.Source="{Binding PosterUrl}" img:ImageLoader.DecodeWidth="320" Stretch="UniformToFill" />
+                <Border Classes="hoverPlay" Background="#59000000">
+                  <Border Width="54" Height="54" CornerRadius="27" Background="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Classes="icon" Text="&#xE768;" FontSize="20" Foreground="{DynamicResource OnAccent}" Margin="3,0,0,0" />
+                  </Border>
+                </Border>
+                <Border Classes="badge accent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" IsVisible="{Binding HasBadge}">
+                  <TextBlock Text="{Binding Badge}" />
+                </Border>
+                <ProgressBar Classes="thin" Value="{Binding Progress100}" Maximum="100" VerticalAlignment="Bottom" CornerRadius="0" Height="4" Background="#66000000"
+                             IsVisible="{Binding HasProgress}" />
+              </Panel>
             </Border>
-          </Grid>
+            <StackPanel Classes="cardText" Spacing="1" Margin="2,0" IsVisible="{Binding !IsMini}">
+              <TextBlock Classes="cardTitle" Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" Padding="0,0,0,2" />
+              <TextBlock Classes="cardSub faint" Text="{Binding Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="faint" Text="{Binding State}" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding State, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </StackPanel>
+        </Button>
+      </DataTemplate>
+      <!-- Vignette large (reprises, séries, films) -->
+      <DataTemplate x:Key="wide" x:DataType="vm:HomeCard">
+        <Button Classes="cardButton" Width="{Binding Block.WideWidth}" Command="{Binding Block.Home.OpenCardCommand}" CommandParameter="{Binding}">
+          <Button.ContextMenu>
+            <ContextMenu IsVisible="{Binding Watch, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <MenuItem Header="{l:Tr Ui.RetirerDeReprendreLaLecture}" Command="{Binding Block.Home.RemoveContinueCommand}" CommandParameter="{Binding Watch}" />
+            </ContextMenu>
+          </Button.ContextMenu>
+          <StackPanel Spacing="8">
+            <Border Classes="poster" Height="{Binding Block.WideHeight}">
+              <Panel>
+                <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PlaceholderText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Image img:ImageLoader.Source="{Binding ImageUrl}" img:ImageLoader.DecodeWidth="420" Stretch="UniformToFill" />
+                <Border>
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,40%" EndPoint="0%,100%">
+                      <GradientStop Color="#00000000" Offset="0" />
+                      <GradientStop Color="#D9000000" Offset="1" />
+                    </LinearGradientBrush>
+                  </Border.Background>
+                </Border>
+                <Border Classes="hoverPlay" Background="#40000000">
+                  <Border Width="50" Height="50" CornerRadius="25" Background="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Classes="icon" Text="&#xE768;" FontSize="18" Foreground="{DynamicResource OnAccent}" Margin="3,0,0,0" />
+                  </Border>
+                </Border>
+                <Border Classes="badge accent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" IsVisible="{Binding HasBadge}">
+                  <TextBlock Text="{Binding Badge}" />
+                </Border>
+                <StackPanel VerticalAlignment="Bottom" Margin="12,0,12,12" Spacing="6">
+                  <TextBlock Text="{Binding State}" Foreground="#DDFFFFFF" FontSize="12"
+                             IsVisible="{Binding State, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <ProgressBar Classes="thin" Value="{Binding Progress100}" Maximum="100" Background="#40FFFFFF" IsVisible="{Binding HasProgress}" />
+                </StackPanel>
+              </Panel>
+            </Border>
+            <StackPanel Classes="cardText" Margin="2,0" Spacing="1" IsVisible="{Binding !IsMini}">
+              <TextBlock Classes="cardTitle" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Padding="0,0,0,2" />
+              <TextBlock Classes="cardSub faint" Text="{Binding Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </StackPanel>
+        </Button>
+      </DataTemplate>
+      <!-- Chaîne -->
+      <DataTemplate x:Key="channel" x:DataType="vm:HomeCard">
+        <Button Classes="cardButton" Width="{Binding Block.ChannelWidth}" Command="{Binding Block.Home.OpenCardCommand}" CommandParameter="{Binding}">
+          <v:ChannelTile DataContext="{Binding Channel}" />
+        </Button>
+      </DataTemplate>
+    </v:HomeCardTemplates>
+
+    <!-- ═══ Blocs ═══ -->
+    <v:HomeBlockTemplates x:Key="BlockTemplates">
+      <!-- Salutation -->
+      <DataTemplate x:Key="greeting" x:DataType="vm:HomeBlockVm">
+        <StackPanel Spacing="2" Margin="2,0,0,0">
+          <TextBlock Classes="h1" Text="{Binding Home.Greeting}" />
+          <TextBlock Classes="muted" Text="{Binding Home.Stats}" />
+        </StackPanel>
+      </DataTemplate>
+
+      <!-- Mise en avant -->
+      <DataTemplate x:Key="hero" x:DataType="vm:HomeBlockVm">
+        <Panel>
+          <Border Classes="emptyBlock" IsVisible="{Binding ShowEmptyHint}">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr HomeEdit.EmptyBlock}" VerticalAlignment="Center" />
+          </Border>
+          <Border Classes="hero" Classes.heroS="{Binding IsSmall}" Classes.heroL="{Binding IsLarge}" ClipToBounds="True"
+                  IsVisible="{Binding Home.HasHero}">
+            <Panel>
+              <Image img:ImageLoader.Source="{Binding Home.HeroImage}" img:ImageLoader.DecodeWidth="400" Stretch="UniformToFill" Opacity="0.55">
+                <Image.Effect>
+                  <BlurEffect Radius="50" />
+                </Image.Effect>
+              </Image>
+              <Image img:ImageLoader.Source="{Binding Home.HeroBackdrop}" img:ImageLoader.DecodeWidth="1600" Stretch="UniformToFill" />
+              <Border Classes="heroShade" />
+              <Grid Classes="heroContent" ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center" MaxWidth="640" HorizontalAlignment="Left">
+                  <Border Classes="badge accent" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding Home.HeroBadge}" />
+                  </Border>
+                  <TextBlock Classes="heroTitle" Text="{Binding Home.HeroTitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Home.HeroMeta}" Foreground="#DDFFFFFF" FontSize="14" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="heroPlot" Text="{Binding Home.HeroPlot}" Foreground="#CCFFFFFF" FontSize="14.5" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                             IsVisible="{Binding Home.HeroPlot, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" LineHeight="22" />
+                  <WrapPanel ItemSpacing="12" LineSpacing="10" Margin="0,6,0,0">
+                    <Button Classes="accent" Command="{Binding Home.PlayHeroCommand}" Padding="22,12">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="icon" Text="&#xE768;" FontSize="15" Foreground="{DynamicResource OnAccent}" />
+                        <TextBlock Text="{l:Tr Ui.Regarder}" FontSize="15" Foreground="{DynamicResource OnAccent}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Classes="osdText" Command="{Binding Home.OpenHeroCommand}" Padding="20,12" CornerRadius="12">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="icon" Text="&#xE946;" FontSize="15" Foreground="White" />
+                        <TextBlock Text="{l:Tr Ui.PlusDInfos}" FontSize="15" Foreground="White" />
+                      </StackPanel>
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+                <Border Classes="heroPoster" Grid.Column="1" ClipToBounds="True" VerticalAlignment="Center"
+                        IsVisible="{Binding Home.HeroBackdrop, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+                  <Image img:ImageLoader.Source="{Binding Home.HeroImage}" img:ImageLoader.DecodeWidth="400" Stretch="UniformToFill" />
+                </Border>
+              </Grid>
+            </Panel>
+          </Border>
         </Panel>
-      </Border>
+      </DataTemplate>
 
-      <!-- ═══ Salutation ═══ -->
-      <StackPanel Grid.Row="0" Spacing="2" Margin="2,0,0,26">
-        <TextBlock Classes="h1" Text="{Binding Greeting}" />
-        <TextBlock Classes="muted" Text="{Binding Stats}" />
-      </StackPanel>
-
-      <!-- ═══ Reprendre la lecture ═══ -->
-      <StackPanel IsVisible="{Binding HasContinue}" Grid.Row="{Binding RowContinue}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{l:Tr Ui.ReprendreLaLecture}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding ContinueWatching}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="16" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="data:WatchEntry">
-                <Button Classes="cardButton" Width="300" Command="{ReflectionBinding $parent[UserControl].DataContext.ResumeCommand}" CommandParameter="{Binding}">
-                  <Button.ContextMenu>
-                    <ContextMenu>
-                      <MenuItem Header="{l:Tr Ui.RetirerDeReprendreLaLecture}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveContinueCommand}" CommandParameter="{Binding}" />
-                    </ContextMenu>
-                  </Button.ContextMenu>
-                  <StackPanel Spacing="8">
-                    <Border Classes="poster" Height="168">
-                      <Panel>
-                        <Image img:ImageLoader.Source="{Binding ImageUrl}" img:ImageLoader.DecodeWidth="420" Stretch="UniformToFill" />
-                        <Border>
-                          <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,40%" EndPoint="0%,100%">
-                              <GradientStop Color="#00000000" Offset="0" />
-                              <GradientStop Color="#D9000000" Offset="1" />
-                            </LinearGradientBrush>
-                          </Border.Background>
-                        </Border>
-                        <Border Classes="hoverPlay" Background="#40000000">
-                          <Border Width="50" Height="50" CornerRadius="25" Background="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Classes="icon" Text="&#xE768;" FontSize="18" Foreground="{DynamicResource OnAccent}" Margin="3,0,0,0" />
-                          </Border>
-                        </Border>
-                        <StackPanel VerticalAlignment="Bottom" Margin="12,0,12,12" Spacing="6">
-                          <TextBlock Text="{Binding RemainingText}" Foreground="#DDFFFFFF" FontSize="12" />
-                          <ProgressBar Classes="thin" Value="{Binding Progress}" Maximum="100" Background="#40FFFFFF" />
-                        </StackPanel>
-                      </Panel>
-                    </Border>
-                    <StackPanel Margin="2,0" Spacing="1">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Subtitle}" Classes="faint" FontSize="12" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Séries en cours (profil) ═══ -->
-      <StackPanel IsVisible="{Binding HasSeriesInProgress}" Grid.Row="{Binding RowSeries}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{l:Tr Home.SeriesInProgress}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding SeriesInProgress}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:SeriesProgress">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenSeriesCommand}" CommandParameter="{Binding}">
-                  <StackPanel Spacing="8">
-                    <Border Classes="poster" Height="246">
-                      <Panel>
-                        <TextBlock Text="{Binding Series.Initials}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PlaceholderText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <Image img:ImageLoader.Source="{Binding Series.ImageUrl}" img:ImageLoader.DecodeWidth="320" Stretch="UniformToFill" />
-                        <Border Classes="hoverPlay" Background="#59000000">
-                          <Border Width="54" Height="54" CornerRadius="27" Background="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Classes="icon" Text="&#xE768;" FontSize="20" Foreground="{DynamicResource OnAccent}" Margin="3,0,0,0" />
-                          </Border>
-                        </Border>
-                        <ProgressBar Classes="thin" Value="{Binding Progress}" Maximum="100" VerticalAlignment="Bottom" CornerRadius="0" Height="4" Background="#66000000" />
-                      </Panel>
-                    </Border>
-                    <StackPanel Spacing="1" Margin="2,0">
-                      <TextBlock Text="{Binding Series.Name, Converter={x:Static ctl:Conv.PosterTitle}}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Text="{Binding Label}" Classes="faint" FontSize="12" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                  </StackPanel>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <StackPanel IsVisible="{Binding HasMyList}" Grid.Row="{Binding RowMyList}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{l:Tr Home.MyList}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding MyList}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:CatalogItem">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <StackPanel IsVisible="{Binding HasRecommended}" Grid.Row="{Binding RowRecommended}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{l:Tr Home.Recommended}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding Recommended}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:CatalogItem">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <StackPanel IsVisible="{Binding HasBecause1}" Grid.Row="{Binding RowBecause}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{Binding Because1Title}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding Because1}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:CatalogItem">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <StackPanel IsVisible="{Binding HasBecause2}" Grid.Row="{Binding RowBecause2}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{Binding Because2Title}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding Because2}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:CatalogItem">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Chaînes favorites ═══ -->
-      <StackPanel IsVisible="{Binding HasFavoriteChannels}" Grid.Row="{Binding RowFavChannels}" Margin="0,0,0,30">
-        <Grid Classes="rowHeader" ColumnDefinitions="*,Auto">
-          <TextBlock Classes="h2" Text="{l:Tr Ui.VosChainesFavorites}" Margin="2,0,0,0" />
-          <Button Grid.Column="1" Classes="flat" Content="{l:Tr Ui.ToutVoir}" Command="{Binding GoCommand}" CommandParameter="favorites" Foreground="{DynamicResource Accent}" />
-        </Grid>
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding FavoriteChannels}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:LiveChannel">
-                <Button Classes="cardButton" Width="220" Command="{ReflectionBinding $parent[UserControl].DataContext.PlayChannelCommand}" CommandParameter="{Binding}">
-                  <v:ChannelTile />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Récemment regardées ═══ -->
-      <StackPanel IsVisible="{Binding HasRecentChannels}" Grid.Row="{Binding RowRecentChannels}" Margin="0,0,0,30">
-        <TextBlock Classes="h2" Text="{l:Tr Ui.ChainesRecemmentRegardees}" Margin="2,0,0,8" />
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding RecentChannels}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:LiveChannel">
-                <Button Classes="cardButton" Width="220" Command="{ReflectionBinding $parent[UserControl].DataContext.PlayChannelCommand}" CommandParameter="{Binding}">
-                  <v:ChannelTile />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Films récents ═══ -->
-      <StackPanel IsVisible="{Binding HasRecentMovies}" Grid.Row="{Binding RowRecentMovies}" Margin="0,0,0,30">
-        <Grid Classes="rowHeader" ColumnDefinitions="*,Auto">
-          <TextBlock Classes="h2" Text="{l:Tr Ui.FilmsAjoutesRecemment}" Margin="2,0,0,0" />
-          <Button Grid.Column="1" Classes="flat" Content="{l:Tr Ui.TousLesFilms}" Command="{Binding GoCommand}" CommandParameter="movies" Foreground="{DynamicResource Accent}" />
-        </Grid>
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding RecentMovies}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:Movie">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Séries récentes ═══ -->
-      <StackPanel IsVisible="{Binding HasRecentSeries}" Grid.Row="{Binding RowRecentSeries}" Margin="0,0,0,30">
-        <Grid Classes="rowHeader" ColumnDefinitions="*,Auto">
-          <TextBlock Classes="h2" Text="{l:Tr Ui.SeriesAjouteesRecemment}" Margin="2,0,0,0" />
-          <Button Grid.Column="1" Classes="flat" Content="{l:Tr Ui.ToutesLesSeries}" Command="{Binding GoCommand}" CommandParameter="series" Foreground="{DynamicResource Accent}" />
-        </Grid>
-        <ctl:Rail Classes="row">
-          <ItemsControl ItemsSource="{Binding RecentSeries}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="18" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:Series">
-                <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-                  <v:PosterCard />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ctl:Rail>
-      </StackPanel>
-
-      <!-- ═══ Accès rapides si peu de contenu ═══ -->
-      <Grid ColumnDefinitions="*,16,*,16,*" Height="120" Grid.Row="{Binding RowQuick}" Margin="0,0,0,30">
-        <Button Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding GoCommand}" CommandParameter="live">
-          <Border Classes="tile" Padding="22">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-              <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
-                <TextBlock Classes="icon" Text="&#xE7F4;" FontSize="22" Foreground="{DynamicResource Accent}" />
-              </Border>
+      <!-- Raccourcis -->
+      <DataTemplate x:Key="shortcuts" x:DataType="vm:HomeBlockVm">
+        <Grid Classes="quickRow" ColumnDefinitions="*,16,*,16,*">
+          <Button Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding Home.GoCommand}" CommandParameter="live">
+            <Border Classes="tile">
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Classes="h3" FontSize="16" Text="{l:Tr Ui.TvEnDirect}" />
-                <TextBlock Classes="caption" Text="{l:Tr Ui.ToutesVosChaines}" />
+                <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
+                  <TextBlock Classes="icon" Text="&#xE7F4;" FontSize="22" Foreground="{DynamicResource Accent}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="h3" Text="{l:Tr Ui.TvEnDirect}" />
+                  <TextBlock Classes="caption" Text="{l:Tr Ui.ToutesVosChaines}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Border>
-        </Button>
-        <Button Grid.Column="2" Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding GoCommand}" CommandParameter="guide">
-          <Border Classes="tile" Padding="22">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-              <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
-                <TextBlock Classes="icon" Text="&#xE787;" FontSize="22" Foreground="{DynamicResource Accent}" />
-              </Border>
+            </Border>
+          </Button>
+          <Button Grid.Column="2" Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding Home.GoCommand}" CommandParameter="guide">
+            <Border Classes="tile">
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Classes="h3" FontSize="16" Text="{l:Tr Ui.GuideTv}" />
-                <TextBlock Classes="caption" Text="{l:Tr Ui.ProgrammesDeLaSemaine}" />
+                <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
+                  <TextBlock Classes="icon" Text="&#xE787;" FontSize="22" Foreground="{DynamicResource Accent}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="h3" Text="{l:Tr Ui.GuideTv}" />
+                  <TextBlock Classes="caption" Text="{l:Tr Ui.ProgrammesDeLaSemaine}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Border>
-        </Button>
-        <Button Grid.Column="4" Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding GoCommand}" CommandParameter="movies">
-          <Border Classes="tile" Padding="22">
-            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-              <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
-                <TextBlock Classes="icon" Text="&#xE8B2;" FontSize="22" Foreground="{DynamicResource Accent}" />
-              </Border>
+            </Border>
+          </Button>
+          <Button Grid.Column="4" Classes="cardButton" HorizontalAlignment="Stretch" Command="{Binding Home.GoCommand}" CommandParameter="movies">
+            <Border Classes="tile">
               <StackPanel VerticalAlignment="Center">
-                <TextBlock Classes="h3" FontSize="16" Text="{l:Tr Ui.FilmsEtSeries}" />
-                <TextBlock Classes="caption" Text="{l:Tr Ui.VotreVideotheque}" />
+                <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource AccentSoft}">
+                  <TextBlock Classes="icon" Text="&#xE8B2;" FontSize="22" Foreground="{DynamicResource Accent}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="h3" Text="{l:Tr Ui.FilmsEtSeries}" />
+                  <TextBlock Classes="caption" Text="{l:Tr Ui.VotreVideotheque}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
+            </Border>
+          </Button>
+        </Grid>
+      </DataTemplate>
+
+      <!-- Rangée (reprises, séries, listes, suggestions, chaînes, nouveautés) -->
+      <DataTemplate x:Key="row" x:DataType="vm:HomeBlockVm">
+        <StackPanel>
+          <Grid Classes="rowHeader" ColumnDefinitions="*,Auto" IsVisible="{Binding ShowTitle}">
+            <TextBlock Classes="h2" Text="{Binding Title}" Margin="2,0,0,0" TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="1" Classes="flat" Content="{Binding SeeAllText}" Command="{Binding Home.GoCommand}" CommandParameter="{Binding SeeAllTarget}"
+                    IsVisible="{Binding HasSeeAll}" Foreground="{DynamicResource Accent}" />
+          </Grid>
+          <Border Classes="emptyBlock" IsVisible="{Binding ShowEmptyHint}">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr HomeEdit.EmptyBlock}" VerticalAlignment="Center" />
           </Border>
-        </Button>
+          <ctl:Rail Classes="row" IsVisible="{Binding ShowRail}">
+            <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplates}">
+              <ItemsControl.ItemsPanel>
+                <!-- Virtualisée : seules les vignettes visibles existent (rangées hors écran comprises : aucune tant qu'on n'y descend pas). -->
+                <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </ctl:Rail>
+          <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplates}" IsVisible="{Binding ShowGrid}" Margin="0,4,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel ItemSpacing="16" LineSpacing="18" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+        </StackPanel>
+      </DataTemplate>
+    </v:HomeBlockTemplates>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <!-- ═══ Barre d'édition de l'accueil ═══ -->
+    <Border DockPanel.Dock="Top" IsVisible="{Binding IsEditing}" Background="{DynamicResource SurfaceRaised}"
+            BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Classes="chips">
+        <StackPanel Spacing="2" Margin="0,0,16,0" VerticalAlignment="Center">
+          <TextBlock Text="{l:Tr HomeEdit.Title}" FontWeight="SemiBold" FontSize="15" />
+          <TextBlock Classes="caption wideOnly" TextWrapping="Wrap" Text="{l:Tr HomeEdit.Hint}" />
+          <TextBlock Classes="caption compactOnly" TextWrapping="Wrap" Text="{l:Tr HomeEdit.HintCompact}" />
+        </StackPanel>
+        <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+          <Button Classes="soft">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="icon" Text="&#xE710;" FontSize="13" VerticalAlignment="Center" />
+              <TextBlock Text="{l:Tr HomeEdit.Add}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout ItemsSource="{Binding AddableBlocks}">
+                <MenuFlyout.ItemContainerTheme>
+                  <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:HomeBlockChoice">
+                    <Setter Property="Header" Value="{Binding Name}" />
+                    <Setter Property="Command" Value="{ReflectionBinding $parent[UserControl].DataContext.AddBlockCommand}" />
+                    <Setter Property="CommandParameter" Value="{Binding Type}" />
+                  </ControlTheme>
+                </MenuFlyout.ItemContainerTheme>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="flat" Content="{l:Tr HomeEdit.Reset}" Command="{Binding ResetLayoutCommand}" />
+          <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelEditCommand}" />
+          <Button Classes="accent" Content="{l:Tr Ui.Enregistrer}" Command="{Binding SaveEditCommand}" />
+        </WrapPanel>
       </Grid>
-    </Grid>
-  </ScrollViewer>
+    </Border>
+
+    <Panel>
+      <ScrollViewer x:Name="MainScroll">
+        <DockPanel Margin="24,2,24,36">
+          <!-- Personnaliser l'accueil : sur sa propre ligne, au-dessus des blocs (jamais par-dessus un bloc). -->
+          <Button DockPanel.Dock="Top" Classes="flat" HorizontalAlignment="Right" Margin="0,0,-6,4" IsVisible="{Binding ShowEditButton}"
+                  Command="{Binding StartEditCommand}" ToolTip.Tip="{l:Tr HomeEdit.Start}" Padding="10,5">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="icon" Text="&#xE70F;" FontSize="12" VerticalAlignment="Center" />
+              <TextBlock Classes="wideOnly" Text="{l:Tr HomeEdit.Start}" FontSize="12.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Panel>
+          <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><ctl:DashboardPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HomeBlockVm">
+                <Panel Classes.editing="{Binding Home.IsEditing}">
+                  <Border Classes="homeBlock" Classes.narrow="{Binding IsNarrow}">
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource BlockTemplates}" />
+                  </Border>
+                  <!-- Cadre d'édition : poignée de déplacement, réglages, suppression, poignée de largeur. -->
+                  <Panel IsVisible="{Binding Home.IsEditing}">
+                    <Rectangle Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="4,3" RadiusX="12" RadiusY="12" Margin="-8"
+                               IsHitTestVisible="False" />
+                    <Border Classes="editHeader" HorizontalAlignment="Left" VerticalAlignment="Top">
+                      <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Border Classes="dragHandle" ToolTip.Tip="{l:Tr HomeEdit.Move}">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Classes="icon" Text="&#xE76F;" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </Border>
+                        <Button Classes="flat" ToolTip.Tip="{l:Tr HomeEdit.Options}" Command="{Binding Home.OpenBlockOptionsCommand}" CommandParameter="{Binding}">
+                          <TextBlock Classes="icon" Text="&#xE713;" FontSize="13" />
+                        </Button>
+                        <Button Classes="flat" ToolTip.Tip="{l:Tr HomeEdit.Remove}" Command="{Binding Home.RemoveBlockCommand}" CommandParameter="{Binding}">
+                          <TextBlock Classes="icon" Text="&#xE711;" FontSize="12" />
+                        </Button>
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="resizeHandle" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-14,0" ToolTip.Tip="{l:Tr HomeEdit.Resize}" />
+                  </Panel>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- Repère de dépôt pendant un glisser-déposer -->
+          <Canvas IsHitTestVisible="False">
+            <Border x:Name="DropMarker" Background="{DynamicResource Accent}" CornerRadius="3" IsVisible="False" />
+          </Canvas>
+          </Panel>
+        </DockPanel>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
 </UserControl>

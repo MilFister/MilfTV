@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using MilfTV.Core;
 using MilfTV.Data;
 using MilfTV.Localization;
+using MilfTV.Theming;
 
 namespace MilfTV.ViewModels;
 
@@ -36,12 +37,14 @@ public sealed partial class HomeViewModel : ViewModelBase
         Lib.CatalogChanged += Reload;
         Lib.FavoritesChanged += Reload;
         Lib.ParentalChanged += Reload;
-        Lib.ProfileChanged += Reload;
-        Lib.PrefsChanged += Reload;
+        Lib.ProfileChanged += ReloadLayout;
+        Lib.PrefsChanged += ReloadLayout;
         Lib.EpgChanged += RefreshNow;
         main.WatchChanged += Reload;
         _clock = new DispatcherTimer(TimeSpan.FromSeconds(60), DispatcherPriority.Background, (_, _) => RefreshNow());
-        Reload();
+        ThemeService.Changed += OnThemeChanged;
+        BuildBlocks();
+        RunReload();
     }
 
     public MainViewModel Main => _main;
@@ -83,43 +86,183 @@ public sealed partial class HomeViewModel : ViewModelBase
     public bool HasRecentChannels => RecentChannels.Count > 0 && Shown("recentchannels");
     public bool HasRecentMovies => RecentMovies.Count > 0 && Shown("recentmovies");
     public bool HasRecentSeries => RecentSeries.Count > 0 && Shown("recentseries");
-    public bool HasHero => Hero is not null && Shown("hero");
+    public bool HasHero => Hero is not null;
 
-    // Position (ligne de la grille) de chaque rangée, selon l'ordre choisi par le profil.
-    [ObservableProperty] private int _rowHero = 1;
-    [ObservableProperty] private int _rowContinue = 2;
-    [ObservableProperty] private int _rowSeries = 3;
-    [ObservableProperty] private int _rowMyList = 4;
-    [ObservableProperty] private int _rowRecommended = 5;
-    [ObservableProperty] private int _rowBecause = 6;
-    [ObservableProperty] private int _rowBecause2 = 7;
-    [ObservableProperty] private int _rowFavChannels = 8;
-    [ObservableProperty] private int _rowRecentChannels = 9;
-    [ObservableProperty] private int _rowRecentMovies = 10;
-    [ObservableProperty] private int _rowRecentSeries = 11;
-    [ObservableProperty] private int _rowQuick = 12;
+    // ───────────── Blocs de l'accueil ─────────────
 
-    private void ComputeRows()
+    /// <summary>Blocs affichés, dans l'ordre de la disposition (lignes, puis de gauche à droite).</summary>
+    public ObservableCollection<HomeBlockVm> Blocks { get; } = new();
+    [ObservableProperty] private bool _isEditing;
+    /// <summary>Disposition affichée (ou en cours de modification).</summary>
+    private HomeLayout _layout = new();
+    private HomeLayout? _editBackup;
+    /// <summary>« Disposition par défaut » choisie pendant l'édition : le thème n'en gardera pas.</summary>
+    private bool _resetToDefault;
+
+    /// <summary>Disposition du thème, sinon celle qui reprend les rangées choisies par le profil.</summary>
+    private HomeLayout CurrentLayout() => ThemeService.Home?.Copy() ?? HomeLayout.FromRows(Prefs.VisibleRows());
+
+    private void BuildBlocks()
     {
-        var order = Prefs.HomeRows.Concat(ProfilePrefs.AllRows.Except(Prefs.HomeRows)).ToList();
-        var idx = 1;
-        foreach (var r in order)
+        if (!IsEditing) _layout = CurrentLayout();
+        _layout.Normalize();
+        Blocks.Clear();
+        foreach (var line in _layout.Lines())
+            foreach (var block in line)
+                Blocks.Add(new HomeBlockVm(this, block));
+        OnPropertyChanged(nameof(AddableBlocks));
+        LayoutChanged?.Invoke();
+    }
+
+    /// <summary>La disposition a changé (la vue recalcule la grille).</summary>
+    public event Action? LayoutChanged;
+
+    private void RefreshBlocks()
+    {
+        foreach (var b in Blocks) b.Refresh();
+        LayoutChanged?.Invoke();
+    }
+
+    private void OnThemeChanged()
+    {
+        if (!IsEditing && !ThemeService.IsPreviewing) BuildBlocks();
+    }
+
+    partial void OnIsEditingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEditButton));
+        RefreshBlocks();
+    }
+
+    /// <summary>« Personnaliser l'accueil » : hors édition, et pas sur téléviseur (glisser-déposer impossible à la télécommande).</summary>
+    public bool ShowEditButton => !IsEditing && !Platform.IsTv;
+
+    /// <summary>Blocs qu'on peut ajouter (ceux qui ne sont pas déjà sur l'accueil).</summary>
+    public IReadOnlyList<HomeBlockChoice> AddableBlocks =>
+        HomeBlock.Types.Where(t => _layout.Blocks.All(b => b.Type != t)).Select(t => new HomeBlockChoice(t, HomeBlockVm.BlockName(t))).ToList();
+
+    [RelayCommand]
+    private void StartEdit()
+    {
+        if (IsEditing) return;
+        _layout = CurrentLayout();
+        _editBackup = _layout.Copy();
+        _resetToDefault = false;
+        IsEditing = true;
+        BuildBlocks();
+    }
+
+    [RelayCommand]
+    private void CancelEdit()
+    {
+        IsEditing = false;
+        _editBackup = null;
+        BuildBlocks();
+    }
+
+    /// <summary>Enregistre la disposition dans le thème (une copie personnelle si le thème est intégré).</summary>
+    [RelayCommand]
+    private void SaveEdit()
+    {
+        var wasCustom = ThemeService.Current is DefinedTheme { IsCustom: true };
+        var def = ThemeLibrary.EnsureCustom();
+        def.Home = _resetToDefault ? null : _layout.Copy();
+        ThemeLibrary.Save(def);
+        IsEditing = false;
+        _editBackup = null;
+        ThemeService.Apply(ThemeService.CurrentMode, def.Id);
+        BuildBlocks();
+        _main.Toast(Loc.T("HomeEdit.Saved"), wasCustom ? Loc.T("HomeEdit.SavedMsg", def.Name) : Loc.T("HomeEdit.SavedCopyMsg", def.Name));
+    }
+
+    [RelayCommand]
+    private void ResetLayout()
+    {
+        _layout = HomeLayout.FromRows(Prefs.VisibleRows());
+        _resetToDefault = true;
+        BuildBlocks();
+    }
+
+    [RelayCommand]
+    private void AddBlock(string type)
+    {
+        if (!HomeBlock.Types.Contains(type) || _layout.Blocks.Any(b => b.Type == type)) return;
+        var line = _layout.Blocks.Count == 0 ? 0 : _layout.Blocks.Max(b => b.Line) + 1;
+        _layout.Blocks.Add(new HomeBlock { Type = type, Line = line });
+        _resetToDefault = false;
+        BuildBlocks();
+    }
+
+    [RelayCommand]
+    private void RemoveBlock(HomeBlockVm vm)
+    {
+        _layout.Blocks.Remove(vm.Block);
+        _resetToDefault = false;
+        BuildBlocks();
+    }
+
+    [RelayCommand]
+    private void OpenBlockOptions(HomeBlockVm vm) => _main.ShowDialog(new HomeBlockOptionsViewModel(_main, vm.Block, () =>
+    {
+        _resetToDefault = false;
+        BuildBlocks();
+    }));
+
+    /// <summary>Glisser-déposer : le bloc rejoint une ligne existante (à la position donnée) ou une nouvelle ligne
+    /// insérée avant la ligne <paramref name="line"/>. Une ligne trop pleine partage ses 12 colonnes.</summary>
+    public void MoveBlock(HomeBlock block, int line, int index, bool newLine)
+    {
+        var lines = _layout.Lines();
+        foreach (var l in lines) l.Remove(block);
+        if (newLine)
         {
-            switch (r)
+            var at = Math.Clamp(line, 0, lines.Count);
+            lines.Insert(at, new List<HomeBlock> { block });
+        }
+        else
+        {
+            var target = lines.ElementAtOrDefault(line) ?? (lines.Count > 0 ? lines[^1] : null);
+            if (target is null) lines.Add(new List<HomeBlock> { block });
+            else
             {
-                case "hero": RowHero = idx++; break;
-                case "continue": RowContinue = idx++; break;
-                case "series": RowSeries = idx++; break;
-                case "mylist": RowMyList = idx++; break;
-                case "recommended": RowRecommended = idx++; break;
-                case "because": RowBecause = idx++; RowBecause2 = idx++; break;
-                case "favchannels": RowFavChannels = idx++; break;
-                case "recentchannels": RowRecentChannels = idx++; break;
-                case "recentmovies": RowRecentMovies = idx++; break;
-                case "recentseries": RowRecentSeries = idx++; break;
+                target.Insert(Math.Clamp(index, 0, target.Count), block);
+                if (target.Count > 12 / HomeBlock.MinSpan)
+                {
+                    // Trop de blocs pour une ligne : le bloc déplacé passe sur sa propre ligne.
+                    target.Remove(block);
+                    lines.Insert(lines.IndexOf(target) + 1, new List<HomeBlock> { block });
+                }
+                else if (target.Sum(b => b.Span) > 12)
+                {
+                    var share = 12 / target.Count;
+                    foreach (var b in target) b.Span = share;
+                    target[^1].Span += 12 - share * target.Count;
+                }
             }
         }
-        RowQuick = idx;
+        _layout.Blocks.Clear();
+        var n = 0;
+        foreach (var l in lines.Where(l => l.Count > 0))
+        {
+            foreach (var b in l) { b.Line = n; _layout.Blocks.Add(b); }
+            n++;
+        }
+        _resetToDefault = false;
+        BuildBlocks();
+    }
+
+    /// <summary>Largeur maximale d'un bloc : les colonnes laissées libres par les autres blocs de sa ligne.</summary>
+    public int MaxSpan(HomeBlock block) => 12 - _layout.Blocks.Where(b => b.Line == block.Line && b != block).Sum(b => b.Span);
+
+    /// <summary>Redimensionnement (bord droit du bloc), en direct pendant le glissement.</summary>
+    public void ResizeBlock(HomeBlock block, int span)
+    {
+        var value = Math.Clamp(span, HomeBlock.MinSpan, Math.Max(HomeBlock.MinSpan, MaxSpan(block)));
+        if (value == block.Span) return;
+        block.Span = value;
+        _resetToDefault = false;
+        Blocks.FirstOrDefault(b => b.Block == block)?.NotifySpan();
+        LayoutChanged?.Invoke();
     }
 
     public override void OnNavigatedTo()
@@ -137,7 +280,30 @@ public sealed partial class HomeViewModel : ViewModelBase
         Greeting = Lib.Profile is { } p ? Loc.T("Home.GreetingName", g, p.Name) : g;
     }
 
-    private async void Reload()
+    private bool _layoutDirty;
+    private DispatcherTimer? _reloadDelay;
+
+    /// <summary>Profil ou préférences changés : la disposition (rangées visibles) peut changer aussi.</summary>
+    private void ReloadLayout()
+    {
+        _layoutDirty = true;
+        Reload();
+    }
+
+    /// <summary>Plusieurs événements à la suite (changement de profil : profil, contrôle parental, favoris…) : un seul
+    /// rechargement, 150 ms après le dernier.</summary>
+    private void Reload()
+    {
+        _reloadDelay ??= new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) =>
+        {
+            _reloadDelay!.Stop();
+            RunReload();
+        });
+        _reloadDelay.Stop();
+        _reloadDelay.Start();
+    }
+
+    private async void RunReload()
     {
         try { await ReloadCoreAsync(); }
         catch (Exception ex) { Log.Error("Accueil", ex); }
@@ -149,16 +315,24 @@ public sealed partial class HomeViewModel : ViewModelBase
         Lib.CatalogChanged -= Reload;
         Lib.FavoritesChanged -= Reload;
         Lib.ParentalChanged -= Reload;
-        Lib.ProfileChanged -= Reload;
-        Lib.PrefsChanged -= Reload;
+        Lib.ProfileChanged -= ReloadLayout;
+        Lib.PrefsChanged -= ReloadLayout;
+        _reloadDelay?.Stop();
         Lib.EpgChanged -= RefreshNow;
         _main.WatchChanged -= Reload;
+        ThemeService.Changed -= OnThemeChanged;
     }
 
     private async Task ReloadCoreAsync()
     {
         var token = ++_reloadToken;
-        ComputeRows();
+        // Disposition reconstruite seulement si elle a pu changer (profil, préférences) : sinon chaque favori ou fermeture
+        // du lecteur recréait tous les blocs, rangées et affiches de l'accueil.
+        if (!IsEditing && _layoutDirty)
+        {
+            _layoutDirty = false;
+            BuildBlocks();
+        }
         var c = Lib.Catalog;
         var src = Lib.Source;
         UpdateGreeting();
@@ -167,6 +341,7 @@ public sealed partial class HomeViewModel : ViewModelBase
             Clear();
             Hero = null;
             NotifyAll();
+            RefreshBlocks();
             return;
         }
 
@@ -191,6 +366,7 @@ public sealed partial class HomeViewModel : ViewModelBase
             };
         });
         if (token != _reloadToken) return;
+        using var filling = Perf.Measure("Accueil : remplissage des rangées");
 
         Fill(ContinueWatching, data.Continue);
         Fill(SeriesInProgress, data.Series);
@@ -208,6 +384,7 @@ public sealed partial class HomeViewModel : ViewModelBase
         PickHero(c, data.Recommended);
         RefreshNow();
         NotifyAll();
+        RefreshBlocks();
     }
 
     private bool IsHiddenEntry(Catalog c, WatchEntry w) => w.Kind switch
@@ -233,7 +410,7 @@ public sealed partial class HomeViewModel : ViewModelBase
     private void RefreshNow()
     {
         var list = FavoriteChannels.Concat(RecentChannels).Distinct().ToList();
-        if (list.Count > 0) Lib.UpdateNowNext(list);
+        if (list.Count > 0) Lib.UpdateNowNext(list, this);
     }
 
     /// <summary>Mise en avant : une suggestion pour le profil, sinon une nouveauté.</summary>
@@ -316,9 +493,26 @@ public sealed partial class HomeViewModel : ViewModelBase
             OnPropertyChanged(n);
     }
 
-    partial void OnHeroChanged(CatalogItem? value) => OnPropertyChanged(nameof(HasHero));
+    partial void OnHeroChanged(CatalogItem? value)
+    {
+        OnPropertyChanged(nameof(HasHero));
+        foreach (var b in Blocks.Where(b => b.Type == "hero")) b.Refresh();
+    }
 
     [RelayCommand] private Task ResumeAsync(WatchEntry e) => _main.ResumeAsync(e);
+
+    /// <summary>Clic sur une vignette d'une rangée : reprise, chaîne, série en cours ou fiche.</summary>
+    [RelayCommand]
+    private async Task OpenCardAsync(HomeCard card)
+    {
+        switch (card.Item)
+        {
+            case WatchEntry w: await _main.ResumeAsync(w); break;
+            case LiveChannel ch: await _main.PlayChannelAsync(ch, card.Block.Cards.Select(c => c.Channel).Where(x => x is not null).Cast<LiveChannel>().ToList()); break;
+            case SeriesProgress sp: _main.OpenDetails(sp.Series); break;
+            case CatalogItem item: _main.OpenDetails(item); break;
+        }
+    }
     [RelayCommand] private Task PlayChannelAsync(LiveChannel ch) => _main.PlayChannelAsync(ch, FavoriteChannels.Contains(ch) ? FavoriteChannels : null);
     [RelayCommand] private void Open(CatalogItem item) => _main.OpenDetails(item);
     [RelayCommand] private void OpenSeries(SeriesProgress sp) => _main.OpenDetails(sp.Series);
@@ -343,5 +537,9 @@ public sealed partial class HomeViewModel : ViewModelBase
         Lib.RemoveWatch(e.Key);
         ContinueWatching.Remove(e);
         OnPropertyChanged(nameof(HasContinue));
+        RefreshBlocks();
     }
 }
+
+/// <summary>Bloc proposé dans la liste « Ajouter un bloc ».</summary>
+public sealed record HomeBlockChoice(string Type, string Name);

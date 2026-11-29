@@ -8,10 +8,10 @@
     <StackPanel Spacing="14">
       <TextBlock Classes="h2" Text="{Binding DialogTitle}" />
       <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,8,0,0">
+      <WrapPanel ItemsAlignment="End" ItemSpacing="10" LineSpacing="10" Margin="0,8,0,0">
         <Button Classes="flat" Content="{Binding CancelText}" Command="{Binding CancelCommand}" />
         <Button Classes.danger="{Binding IsDanger}" Classes.accent="{Binding !IsDanger}" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True" />
-      </StackPanel>
+      </WrapPanel>
     </StackPanel>
   </Border>
 </UserControl>

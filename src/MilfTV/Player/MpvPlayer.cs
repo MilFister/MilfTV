@@ -11,7 +11,8 @@ public sealed record MediaOpenOptions(
     bool IsLive,
     double StartSeconds = 0,
     string? UserAgent = null,
-    string? Referrer = null);
+    string? Referrer = null,
+    bool AllowInvalidCertificate = false);
 
 /// <summary>Réglages globaux du moteur.</summary>
 public sealed record PlayerEngineSettings(
@@ -129,6 +130,9 @@ public sealed class MpvPlayer : IDisposable
     public event Action<string?, double, double>? EndFile;
     public event Action? TracksChanged;
     public event Action? PlaybackRestarted;
+    /// <summary>L'enregistreur de mpv a abandonné (format de sortie introuvable : version de libmpv sans modules
+    /// d'écriture, comme celle d'Android) : rien ne sera écrit.</summary>
+    public event Action? RecordingFailed;
 
     internal IntPtr Handle => _handle;
     public bool IsInitialized => _handle != IntPtr.Zero;
@@ -301,6 +305,51 @@ public sealed class MpvPlayer : IDisposable
 
     // ───────────── Commandes de haut niveau ─────────────
 
+    /// <summary>Vérification du certificat des flux https (la valeur par défaut de mpv est « no » : un intermédiaire
+    /// pouvait lire les identifiants contenus dans l'adresse du flux). Désactivée seulement pour une source qui accepte
+    /// un certificat invalide. Windows : magasin de certificats du système (OpenSSL de libmpv) ; Android : mbedTLS n'y a
+    /// pas accès, on lui donne les autorités d'Android réunies dans un fichier.</summary>
+    internal static void ApplyTls(Action<string, string> set, bool allowInvalid)
+    {
+        var ca = OperatingSystem.IsAndroid() ? AndroidCaBundle.Value : null;
+        if (ca is not null) set("tls-ca-file", ca);
+        var verify = !allowInvalid && (OperatingSystem.IsWindows() || ca is not null);
+        set("tls-verify", verify ? "yes" : "no");
+    }
+
+    /// <summary>Autorités de certification d'Android (magasin du système, mis à jour par Conscrypt depuis Android 14)
+    /// réunies une fois en un fichier PEM pour mbedTLS. Nul si le magasin est introuvable : pas de vérification.</summary>
+    private static readonly Lazy<string?> AndroidCaBundle = new(() =>
+    {
+        try
+        {
+            var dir = new[] { "/apex/com.android.conscrypt/cacerts", "/system/etc/security/cacerts" }.FirstOrDefault(Directory.Exists);
+            if (dir is null) return null;
+            const string begin = "-----BEGIN CERTIFICATE-----", end = "-----END CERTIFICATE-----";
+            var pem = new System.Text.StringBuilder();
+            var count = 0;
+            foreach (var f in Directory.EnumerateFiles(dir))
+            {
+                var text = File.ReadAllText(f);
+                var a = text.IndexOf(begin, StringComparison.Ordinal);
+                var b = a < 0 ? -1 : text.IndexOf(end, a, StringComparison.Ordinal);
+                if (b < 0) continue;
+                pem.Append(text, a, b + end.Length - a).Append('\n');
+                count++;
+            }
+            if (count == 0) return null;
+            var path = Path.Combine(AppPaths.Ensure(Path.Combine(AppPaths.Local, "cache")), "cacerts.pem");
+            File.WriteAllText(path, pem.ToString());
+            Log.Info($"Autorités de certification pour mpv : {count} ({dir})");
+            return path;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Autorités de certification pour mpv : " + ex.Message);
+            return null;
+        }
+    });
+
     public void Open(string url, MediaOpenOptions o)
     {
         // Adresse venue d'une source (non fiable) : seuls les flux réseau et les fichiers locaux sont ouverts.
@@ -316,6 +365,7 @@ public sealed class MpvPlayer : IDisposable
         Duration = 0;
         SetString("user-agent", string.IsNullOrWhiteSpace(o.UserAgent) ? _settings.DefaultUserAgent : o.UserAgent!);
         SetString("referrer", o.Referrer ?? "");
+        ApplyTls((n, v) => SetString(n, v), o.AllowInvalidCertificate);
         if (o.IsLive)
         {
             // Direct différé : on continue de remplir le cache (sur disque) pendant la pause.
@@ -323,9 +373,11 @@ public sealed class MpvPlayer : IDisposable
             var mib = minutes * 60 * 2; // ≈ 16 Mbit/s
             try
             {
-                // Tampon sur disque : jamais plus de 40 % de la place libre (petit SSD, disque presque plein).
-                var free = new DriveInfo(Path.GetPathRoot(AppPaths.PlayerCache)!).AvailableFreeSpace / (1024 * 1024);
-                mib = (int)Math.Max(256, Math.Min(mib, free * 0.4));
+                // Tampon sur disque : jamais plus de 40 % de la place libre (petit SSD, disque presque plein). Sous Android,
+                // la partition des données de l'appli : la racine « / » (partition système, quasi pleine) limitait le
+                // direct différé à quelques minutes.
+                if (Recording.DiskSpace.FreeBytes(AppPaths.PlayerCache) is { } freeBytes)
+                    mib = (int)Math.Max(256, Math.Min(mib, freeBytes / (1024 * 1024) * 0.4));
             }
             catch { /* lecteur inconnu : valeur par défaut */ }
             SetString("cache-secs", (minutes * 60).ToString(CultureInfo.InvariantCulture));
@@ -455,7 +507,10 @@ public sealed class MpvPlayer : IDisposable
                         break;
                     case MpvEventId.LogMessage:
                         var lm = Marshal.PtrToStructure<MpvEventLogMessage>(ev.Data);
-                        Log.Warn($"mpv[{MpvApi.FromUtf8(lm.Prefix)}] {MpvApi.FromUtf8(lm.Text)?.TrimEnd()}");
+                        var lmText = MpvApi.FromUtf8(lm.Text)?.TrimEnd();
+                        Log.Warn($"mpv[{MpvApi.FromUtf8(lm.Prefix)}] {lmText}");
+                        if (lmText is not null && lmText.Contains("Disabling recording", StringComparison.Ordinal) && RecordingPath is not null)
+                            Post(() => RecordingFailed?.Invoke());
                         break;
                 }
             }

@@ -27,6 +27,9 @@ public static class DiskSpace
             // Le dossier peut ne pas exister encore : on remonte jusqu'au premier parent existant.
             var dir = full;
             while (!Directory.Exists(dir) && Path.GetDirectoryName(dir) is { } parent) dir = parent;
+            if (!OperatingSystem.IsWindows())
+                return DriveInfo.GetDrives().Where(d => d.IsReady && dir.StartsWith(d.RootDirectory.FullName, StringComparison.Ordinal))
+                    .MaxBy(d => d.RootDirectory.FullName.Length)?.AvailableFreeSpace;
             if (GetDiskFreeSpaceEx(dir.EndsWith('\\') ? dir : dir + "\\", out var free, out _, out _)) return (long)free;
             var root = Path.GetPathRoot(full);
             if (!string.IsNullOrEmpty(root) && !root.StartsWith(@"\\", StringComparison.Ordinal))

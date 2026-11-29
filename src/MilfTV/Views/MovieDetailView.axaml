@@ -8,6 +8,41 @@
              xmlns:v="using:MilfTV.Views"
              x:Class="MilfTV.Views.MovieDetailView"
              x:DataType="vm:MovieDetailViewModel">
+  <UserControl.Styles>
+    <!-- Valeurs posées par style (et non dans les éléments) pour que l'écran étroit puisse les changer. -->
+    <Style Selector="StackPanel#DetailRoot">
+      <Setter Property="Margin" Value="40,8,40,40" />
+      <Setter Property="Spacing" Value="30" />
+    </Style>
+    <Style Selector="Border#PosterBox">
+      <Setter Property="Width" Value="250" />
+      <Setter Property="Height" Value="375" />
+    </Style>
+    <Style Selector="StackPanel#InfoPanel">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="40,6,0,0" />
+    </Style>
+    <!-- Écran étroit : affiche centrée au-dessus des informations, marges et titre réduits. -->
+    <Style Selector=":is(Control).compact StackPanel#DetailRoot">
+      <Setter Property="Margin" Value="16,4,16,28" />
+      <Setter Property="Spacing" Value="24" />
+    </Style>
+    <Style Selector=":is(Control).compact Border#PosterBox">
+      <Setter Property="Width" Value="170" />
+      <Setter Property="Height" Value="255" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Control).compact StackPanel#InfoPanel">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,20,0,0" />
+    </Style>
+    <Style Selector=":is(Control).compact TextBlock.display">
+      <Setter Property="FontSize" Value="27" />
+    </Style>
+  </UserControl.Styles>
   <Panel>
     <!-- Fond -->
     <Panel VerticalAlignment="Top" Height="560" ClipToBounds="True">
@@ -34,22 +69,22 @@
     </Panel>
 
     <ScrollViewer x:Name="MainScroll">
-      <StackPanel Margin="40,8,40,40" Spacing="30">
-        <Button Classes="flat" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="10,6" Margin="-10,0,0,0">
+      <StackPanel x:Name="DetailRoot">
+        <Button Classes="flat wideOnly" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="10,6" Margin="-10,0,0,0">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Classes="icon" Text="&#xE72B;" FontSize="13" />
             <TextBlock Text="{l:Tr Ui.Retour}" />
           </StackPanel>
         </Button>
 
-        <Grid ColumnDefinitions="250,*">
-          <Border Width="250" Height="375" CornerRadius="18" ClipToBounds="True" Background="{DynamicResource Placeholder}" BoxShadow="0 24 60 0 #77000000" VerticalAlignment="Top">
+        <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto">
+          <Border x:Name="PosterBox" CornerRadius="18" ClipToBounds="True" Background="{DynamicResource Placeholder}" BoxShadow="0 24 60 0 #77000000" VerticalAlignment="Top">
             <Panel>
               <TextBlock Text="{Binding Movie.Initials}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource PlaceholderText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Image img:ImageLoader.Source="{Binding Poster}" img:ImageLoader.DecodeWidth="500" Stretch="UniformToFill" />
             </Panel>
           </Border>
-          <StackPanel Grid.Column="1" Margin="40,6,0,0" Spacing="14">
+          <StackPanel x:Name="InfoPanel" Spacing="14">
             <TextBlock Classes="display" Text="{Binding DisplayTitle}" TextWrapping="Wrap" />
             <TextBlock Classes="muted" Text="{Binding OriginalTitle}" FontStyle="Italic" IsVisible="{Binding OriginalTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <WrapPanel Orientation="Horizontal">
@@ -99,7 +134,9 @@
                   <TextBlock Text="{l:Tr Ui.BandeAnnonce}" />
                 </StackPanel>
               </Button>
-              <Button Classes="soft" Command="{Binding MarkWatchedCommand}" Padding="18,12" Margin="0,0,12,10" ToolTip.Tip="{l:Tr Ui.MarquerCommeVu}">
+              <!-- Déjà vu : case verte (Theming/StateStyles.axaml) -->
+              <Button Classes="soft" Classes.watched="{Binding Movie.IsWatched}" Command="{Binding MarkWatchedCommand}" Padding="18,12" Margin="0,0,12,10" ToolTip.Tip="{Binding WatchedTip}"
+                      VerticalAlignment="Stretch">
                 <TextBlock Classes="icon" Text="&#xE73E;" FontSize="14" />
               </Button>
             </WrapPanel>

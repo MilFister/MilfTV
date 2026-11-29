@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MilfTV.Core;
+using MilfTV.Core.RemoteConfig;
 using MilfTV.Data;
 using MilfTV.Localization;
 using MilfTV.Theming;
@@ -63,7 +64,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         // Apparence (propre au profil, sinon réglage général)
         _themeMode = Prefs.ThemeMode ?? S.ThemeMode;
-        _colorTheme = ThemeService.Themes.FirstOrDefault(t => t.Id == (Prefs.ColorTheme ?? S.ColorTheme)) ?? ThemeService.Themes[0];
+        _colorTheme = ThemeService.Find(Prefs.ColorTheme ?? S.ColorTheme);
+        RebuildThemeChoices();
         _posterSize = S.PosterSize;
 
         // Profil : historique, lecture automatique, aperçus
@@ -88,6 +90,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _autoUpdate = S.AutoUpdate;
         _updateChannelIndex = Updates.IsBeta ? 1 : 0;
         _miniPlayerOnBack = S.MiniPlayerOnBack;
+        _controlsHideDelay = Math.Clamp(Math.Round(S.PlayerControlsHideDelay), 1, 15);
         _miniPlayerSize = MiniPresetIndex();
         _audioLanguages = S.AudioLanguages;
         _subtitleLanguages = S.SubtitleLanguages;
@@ -118,11 +121,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
         RefreshAudioOutputs();
         _loading = false;
         SelectSection("profile");
+        _sectionsReady = true;
 
         _main.Sources.CollectionChanged += OnSourcesChanged;
 
         // Changement de langue : la page est reconstruite pour traduire tous les libellés.
         Loc.LanguageChanged += OnLanguageChanged;
+        RemoteConfigService.Changed += OnRemoteChanged;
     }
 
     private void OnSourcesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => RefreshSourceRows();
@@ -133,9 +138,80 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _main.Sources.CollectionChanged -= OnSourcesChanged;
         Loc.LanguageChanged -= OnLanguageChanged;
         _main.Player.PropertyChanged -= OnPlayerChanged;
+        RemoteConfigService.Changed -= OnRemoteChanged;
     }
 
-    public override bool KeepView => false;
+    // ═══════════════════ Configuration distante ═══════════════════
+
+    public bool RemoteActive => RemoteConfigService.IsActive;
+    public bool RemoteInactive => !RemoteConfigService.IsActive;
+    public string? RemoteName => RemoteConfigService.Link?.Header.Name;
+    public string? RemoteLocation => RemoteConfigService.Link is { } l ? RemoteStores.Display(l.Kind, l.Location) : null;
+    public bool CanForgetRemoteKey => RemoteConfigService.Link?.KeyProtected is { Length: > 0 };
+
+    public string RemotePolicyText => RemoteConfigService.Link?.Header.PasswordPolicy switch
+    {
+        RemoteConfigService.PolicyDevice => Loc.T("Remote.PolicyDevice"),
+        RemoteConfigService.PolicyDays7 => Loc.T("Remote.PolicyDays7"),
+        RemoteConfigService.PolicyDays30 => Loc.T("Remote.PolicyDays30"),
+        _ => Loc.T("Remote.PolicyLaunch"),
+    };
+
+    public string RemoteStatus
+    {
+        get
+        {
+            var link = RemoteConfigService.Link;
+            var when = link?.LastSync is { } t ? t.ToLocalTime().ToString("g", Loc.Culture) : "—";
+            return RemoteConfigService.State switch
+            {
+                RemoteState.Syncing => Loc.T("Remote.StatusSyncing"),
+                RemoteState.Synced => Loc.T("Remote.StatusSynced", when),
+                RemoteState.Offline => Loc.T("Remote.StatusOffline", when, link?.LastError ?? ""),
+                RemoteState.Error => Loc.T("Remote.StatusError", link?.LastError ?? ""),
+                RemoteState.Locked => Loc.T("Remote.StatusLocked"),
+                _ => "",
+            } + (RemoteConfigService.RestartPending ? "  ·  " + Loc.T("Remote.StatusRestart") : "");
+        }
+    }
+
+    private void OnRemoteChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+    {
+        foreach (var p in new[] { nameof(RemoteActive), nameof(RemoteInactive), nameof(RemoteName), nameof(RemoteLocation),
+                     nameof(RemoteStatus), nameof(RemotePolicyText), nameof(CanForgetRemoteKey) })
+            OnPropertyChanged(p);
+    });
+
+    [RelayCommand] private void CreateRemote() => _main.ShowDialog(new RemoteConfigDialogViewModel(_main, create: true));
+    [RelayCommand] private void JoinRemote() => _main.ShowDialog(new RemoteConfigDialogViewModel(_main, create: false));
+
+    [RelayCommand]
+    private async Task SyncRemoteAsync()
+    {
+        if (await RemoteConfigService.SyncAsync()) _main.Toast(Loc.T("Remote.SyncedToast"));
+        OnRemoteChanged();
+    }
+
+    [RelayCommand]
+    private async Task LeaveRemoteAsync()
+    {
+        if (!await _main.ConfirmAsync(Loc.T("Remote.LeaveTitle"), Loc.T("Remote.LeaveMsg"), Loc.T("Remote.Leave"))) return;
+        // Dernières modifications envoyées avant de partir.
+        await RemoteConfigService.SyncAsync();
+        RemoteConfigService.Leave();
+        _main.Toast(Loc.T("Remote.LeftToast"));
+        OnRemoteChanged();
+    }
+
+    [RelayCommand]
+    private void ForgetRemoteKey()
+    {
+        RemoteConfigService.ForgetKey();
+        _main.Toast(Loc.T("Remote.ForgotToast"));
+        OnRemoteChanged();
+    }
+
+    // Vue gardée (masquée) entre deux visites : la reconstruire coûtait 0,3 s à chaque ouverture des Paramètres.
     public MainViewModel Main => _main;
     public Library Lib => Library.Instance;
 
@@ -144,6 +220,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _main.Player.PropertyChanged -= OnPlayerChanged;
         Updates.Changed -= OnUpdatesChanged;
     }
+
+    /// <summary>Le thème choisi a sa propre disposition de l'accueil : les rangées ci-dessous ne s'appliquent pas.</summary>
+    public bool ThemeHasHomeLayout => ThemeService.Home is not null;
 
     public override void OnNavigatedTo()
     {
@@ -154,6 +233,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _loading = false;
         RefreshProfileInfo();
         RefreshSourceRows();
+        OnPropertyChanged(nameof(ThemeHasHomeLayout));
         _main.Player.PropertyChanged -= OnPlayerChanged;
         _main.Player.PropertyChanged += OnPlayerChanged;
         Updates.Changed -= OnUpdatesChanged;
@@ -186,6 +266,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private IEnumerable<SettingsNavEntry> AllSections => ProfileSections.Concat(AppSections);
 
     [ObservableProperty] private string _section = "profile";
+
+    /// <summary>Écran étroit (téléphone) : une rubrique ouverte (sinon, la liste des rubriques).</summary>
+    [ObservableProperty] private bool _compactShowsSection;
+    private bool _sectionsReady;
+
+    [RelayCommand] private void BackToSections() => CompactShowsSection = false;
     [ObservableProperty] private string _sectionTitle = "";
     [ObservableProperty] private string _sectionHint = "";
     [ObservableProperty] private string _navFilter = "";
@@ -210,12 +296,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ProfileSections.Add(E("autoplay", "", Loc.T("Settings.AutoPlayNext") + " " + Loc.T("Settings.AutoPlayCountdown") + " " + Loc.T("Settings.AutoPlayStart")));
         ProfileSections.Add(E("previews", "", Loc.T("Settings.TrailerLanguage") + " " + Loc.T("Settings.HoverPreview")));
         AppSections.Add(E("sources", "", "Xtream M3U MAC Stalker"));
-        AppSections.Add(E("playback", "", Loc.T("Settings.MiniGroup") + " pip " + Loc.T("Ui.DirectDiffere") + " " + Loc.T("Settings.AudioOutput") + " " + Loc.T("Ui.DecodageMateriel") + " " + Loc.T("Ui.LanguesDesSousTitres")));
+        AppSections.Add(E("playback", "", Loc.T("Settings.MiniGroup") + " pip " + Loc.T("Ui.DirectDiffere") + " " + Loc.T("Settings.AudioOutput") + " " + Loc.T("Ui.DecodageMateriel") + " " + Loc.T("Ui.LanguesDesSousTitres") + " " + Loc.T("Settings.ControlsHide")));
         AppSections.Add(E("recordings", "", Loc.T("Settings.RecFormat") + " " + Loc.T("Settings.RecQuality") + " " + Loc.T("Ui.Dossier")));
         AppSections.Add(E("parental", "", "PIN " + Loc.T("Ui.CategoriesVerrouillees")));
         AppSections.Add(E("profiles", "", Loc.T("Profile.AskAtStartup")));
         AppSections.Add(E("tmdb", "", "TMDB API"));
-        AppSections.Add(E("data", "", Loc.T("Ui.ViderLeCacheDesImages") + " " + Loc.T("Ui.RaccourcisClavierDuLecteur") + " " + Loc.T("Update.Title") + " " + Loc.T("Update.Channel") + " " + Loc.T("Backup.Title") + " " + Loc.T("Changelog.Title")));
+        AppSections.Add(E("data", "", Loc.T("Remote.Title") + " " + Loc.T("Ui.ViderLeCacheDesImages") + " " + Loc.T("Ui.RaccourcisClavierDuLecteur") + " " + Loc.T("Update.Title") + " " + Loc.T("Update.Channel") + " " + Loc.T("Backup.Title") + " " + Loc.T("Changelog.Title")));
     }
 
     [RelayCommand]
@@ -223,6 +309,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         var entry = AllSections.FirstOrDefault(e => e.Key == key) ?? ProfileSections[0];
         foreach (var e in AllSections) e.IsActive = e == entry;
+        if (_sectionsReady) CompactShowsSection = true;
         Section = entry.Key;
         SectionTitle = entry.Title;
         SectionHint = entry.Hint;
@@ -278,7 +365,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     // ═══════════════════ Ce profil : apparence et langue ═══════════════════
 
-    public IReadOnlyList<ThemeChoice> Themes { get; } = ThemeService.Themes.Select(t => new ThemeChoice { Theme = t }).ToList();
+    /// <summary>Couleurs (palette déduite d'un accent), styles intégrés et thèmes de l'utilisateur.</summary>
+    public ObservableCollection<ThemeChoice> Themes { get; } = new();
+    public ObservableCollection<ThemeChoice> StyleThemes { get; } = new();
+    public ObservableCollection<ThemeChoice> CustomThemes { get; } = new();
+    public bool HasCustomThemes => CustomThemes.Count > 0;
     public IReadOnlyList<LanguageInfo> LanguageOptions => LanguageChoice.Options;
     public LanguageInfo SelectedLanguage
     {
@@ -287,7 +378,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
 
     [ObservableProperty] private string _themeMode;
-    [ObservableProperty] private ColorTheme _colorTheme;
+    [ObservableProperty] private AppTheme _colorTheme;
     [ObservableProperty] private int _posterSize;
 
     partial void OnThemeModeChanged(string value)
@@ -297,9 +388,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
         if (P is { } p) p.Prefs.ThemeMode = value;
         Save();
         ThemeService.Apply(value, ColorTheme.Id);
+        RefreshThemePreviews();
     }
 
-    partial void OnColorThemeChanged(ColorTheme value)
+    partial void OnColorThemeChanged(AppTheme value)
     {
         if (_loading) return;
         S.ColorTheme = value.Id;
@@ -307,9 +399,122 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Save();
         ThemeService.Apply(ThemeMode, value.Id);
         MarkTheme();
+        OnPropertyChanged(nameof(ThemeModeNote));
     }
 
-    private void MarkTheme() { foreach (var t in Themes) t.IsSelected = t.Theme.Id == ColorTheme.Id; }
+    private void MarkTheme()
+    {
+        foreach (var t in Themes.Concat(StyleThemes).Concat(CustomThemes)) t.IsSelected = t.Theme.Id == ColorTheme.Id;
+    }
+
+    /// <summary>Thème choisi sans la version demandée (sombre ou claire seulement) : expliqué sous le choix du mode.</summary>
+    public string? ThemeModeNote =>
+        !ColorTheme.HasLight && ThemeMode != "Dark" ? Loc.T("ThemeEd.DarkOnly")
+        : !ColorTheme.HasDark && ThemeMode != "Light" ? Loc.T("ThemeEd.LightOnly") : null;
+
+    private void RebuildThemeChoices()
+    {
+        var dark = ThemeService.WantsDark;
+        Themes.Clear();
+        foreach (var t in ThemeService.Themes) Themes.Add(new ThemeChoice { Theme = t, Preview = t.Preview(dark) });
+        StyleThemes.Clear();
+        foreach (var t in ThemeService.Styles) StyleThemes.Add(new ThemeChoice { Theme = t, Preview = t.Preview(dark) });
+        CustomThemes.Clear();
+        foreach (var t in ThemeService.Custom) CustomThemes.Add(new ThemeChoice { Theme = t, Preview = t.Preview(dark) });
+        OnPropertyChanged(nameof(HasCustomThemes));
+        MarkTheme();
+    }
+
+    private void RefreshThemePreviews()
+    {
+        foreach (var c in Themes.Concat(StyleThemes).Concat(CustomThemes)) c.Preview = c.Theme.Preview(ThemeService.WantsDark);
+        OnPropertyChanged(nameof(ThemeModeNote));
+    }
+
+    public void RefreshThemeList() => RebuildThemeChoices();
+
+    // ───────── Thèmes personnalisés ─────────
+
+    /// <summary>Nouveau thème, à partir du thème affiché (il sert de point de départ), dans l'atelier de thème.</summary>
+    [RelayCommand]
+    private void CreateTheme() => _main.Push(new ThemeStudioViewModel(_main, this, null));
+
+    [RelayCommand]
+    private void EditTheme(ThemeChoice choice)
+    {
+        if (choice.Theme is DefinedTheme { IsCustom: true } t) _main.Push(new ThemeStudioViewModel(_main, this, t.Definition));
+    }
+
+    [RelayCommand]
+    private async Task DeleteThemeAsync(ThemeChoice choice)
+    {
+        if (choice.Theme is not DefinedTheme { IsCustom: true } t) return;
+        if (!await _main.ConfirmAsync(Loc.T("ThemeEd.DeleteTitle"), Loc.T("ThemeEd.DeleteMsg", t.Name), Loc.T("ThemeEd.Delete"))) return;
+        S.CustomThemes.RemoveAll(x => x.Id == t.Id);
+        foreach (var p in S.Profiles.Where(p => p.Prefs.ColorTheme == t.Id)) p.Prefs.ColorTheme = null;
+        if (S.ColorTheme == t.Id) S.ColorTheme = ThemeService.Themes[0].Id;
+        ThemeService.SetCustomThemes(S.CustomThemes);
+        Save();
+        if (ColorTheme.Id == t.Id) ColorTheme = ThemeService.Themes[0];
+        RebuildThemeChoices();
+    }
+
+    /// <summary>Thème enregistré par l'éditeur (nouveau ou modifié) : rangé avec les autres puis choisi.</summary>
+    public void SaveCustomTheme(ThemeDefinition def)
+    {
+        def.Id ??= "custom:" + Guid.NewGuid().ToString("N")[..12];
+        var i = S.CustomThemes.FindIndex(x => x.Id == def.Id);
+        if (i >= 0) S.CustomThemes[i] = def; else S.CustomThemes.Add(def);
+        ThemeService.SetCustomThemes(S.CustomThemes);
+        Save();
+        var theme = ThemeService.Find(def.Id);
+        if (ColorTheme.Id == def.Id)
+        {
+            _colorTheme = theme;
+            OnPropertyChanged(nameof(ColorTheme));
+            ThemeService.Apply(ThemeMode, def.Id);
+        }
+        else ColorTheme = theme;
+        RebuildThemeChoices();
+    }
+
+    /// <summary>Import d'un fichier « .milftv-theme » : validé, ajouté à « Mes thèmes » et choisi. Message d'erreur sinon.</summary>
+    public void ImportTheme(string json)
+    {
+        try
+        {
+            var def = ThemeDefinition.Parse(json);
+            // Même thème déjà présent (fichier importé deux fois) : il est simplement choisi, sans doublon.
+            var file = def.ToFileJson();
+            if (S.CustomThemes.FirstOrDefault(t => t.ToFileJson() == file) is { } same) def.Id = same.Id;
+            else if (S.CustomThemes.Any(t => t.Name == def.Name))
+            {
+                // Même nom, couleurs différentes : « Nom (2) », « Nom (3) »…
+                var n = 2;
+                while (S.CustomThemes.Any(t => t.Name == $"{def.Name} ({n})")) n++;
+                def.Name = $"{def.Name} ({n})";
+            }
+            SaveCustomTheme(def);
+            _main.Toast(Loc.T("ThemeEd.Imported", def.Name), Loc.T("ThemeEd.ImportedMsg"));
+            Log.Info($"Thème importé : {def.Name}");
+        }
+        catch (FormatException ex)
+        {
+            Log.Warn("Import de thème : " + Log.Describe(ex));
+            _main.Toast(Loc.T("ThemeEd.ImportTitle"), ex.Message, true);
+        }
+    }
+
+    public void OnThemeExported(string name) => _main.Toast(Loc.T("ThemeEd.Exported", name), Loc.T("ThemeEd.ExportedMsg"));
+    public void OnThemeFileError(string message) => _main.Toast(Loc.T("ThemeEd.FileError"), message, true);
+
+    /// <summary>Partage : formulaire de proposition de thème sur la page GitHub de MilfTV.</summary>
+    [RelayCommand]
+    private void ShareThemes()
+    {
+        try { Platform.OpenUrl(AppVersion.RepositoryUrl + "/issues/new?template=theme.yml"); }
+        catch (Exception ex) { Log.Warn("Ouverture de la page GitHub : " + ex.Message); }
+    }
     partial void OnPosterSizeChanged(int value) { if (!_loading) { S.PosterSize = value; Save(); } }
 
     [RelayCommand] private void SetThemeMode(string mode) => ThemeMode = mode;
@@ -679,6 +884,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _main.Toast(Loc.T("Settings.RestartNeeded"), Loc.T("Settings.RestartNeededMsg"));
     }
 
+    /// <summary>Secondes sans activité avant le masquage des commandes du lecteur (1–15).</summary>
+    [ObservableProperty] private double _controlsHideDelay;
+    partial void OnControlsHideDelayChanged(double value)
+    {
+        if (_loading) return;
+        S.PlayerControlsHideDelay = Math.Clamp(Math.Round(value), 1, 15);
+        Save();
+    }
+
     // Mini-lecteur
     [ObservableProperty] private bool _miniPlayerOnBack;
     [ObservableProperty] private int _miniPlayerSize;
@@ -972,7 +1186,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenTmdbSite()
     {
-        try { Process.Start(new ProcessStartInfo("https://www.themoviedb.org/settings/api") { UseShellExecute = true }); }
+        try { Platform.OpenUrl("https://www.themoviedb.org/settings/api"); }
         catch { /* ignoré */ }
     }
 
@@ -1009,17 +1223,44 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <summary>Licences des composants tiers, livrées à côté de l'exécutable.</summary>
     private static string LicensesFile =>
         Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.md");
-    public bool HasLicenses => File.Exists(LicensesFile);
+    /// <summary>Licences embarquées dans l'appli Android (pas de fichier à côté d'un exécutable).</summary>
+    private static readonly Uri LicensesAsset = new("avares://MilfTV/Assets/THIRD-PARTY-NOTICES.md");
+
+    public bool HasLicenses => Platform.IsMobile ? Avalonia.Platform.AssetLoader.Exists(LicensesAsset) : File.Exists(LicensesFile);
 
     [RelayCommand]
     private void OpenLicenses()
     {
+        // Android : les licences (libmpv est sous GPL) s'affichent dans l'appli.
+        if (Platform.IsMobile)
+        {
+            try
+            {
+                using var stream = Avalonia.Platform.AssetLoader.Open(LicensesAsset);
+                using var reader = new StreamReader(stream);
+                _main.ShowDialog(new TextDialogViewModel(_main, Loc.T("About.Licenses"), reader.ReadToEnd()));
+            }
+            catch (Exception ex) { Log.Warn("Licences : " + ex.Message); }
+            return;
+        }
         // Explorateur, fichier sélectionné : un .md n'a pas toujours d'application associée.
         try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{LicensesFile}\"") { UseShellExecute = true }); }
         catch (Exception ex) { Log.Warn("Licences : " + ex.Message); }
     }
 
-    public string Version => "MilfTV " + Updates.CurrentVersion;
+    public string Version => "MilfTV " + Updates.CurrentVersion
+        + (AppVersion.BuildTime is { } built ? "  ·  " + Loc.T("About.Built", built.ToLocalTime().ToString("g", Loc.Culture)) : "");
+    public string RepositoryUrl => AppVersion.RepositoryUrl;
+    /// <summary>Adresse affichée, sans « https:// ».</summary>
+    public string RepositoryLabel => AppVersion.RepositoryUrl.Replace("https://", "");
+
+    /// <summary>Dépôt GitHub dans le navigateur : code source, versions, signalement de bugs.</summary>
+    [RelayCommand]
+    private void OpenRepository()
+    {
+        try { Platform.OpenUrl(AppVersion.RepositoryUrl); }
+        catch (Exception ex) { Log.Warn("Dépôt GitHub : " + ex.Message); }
+    }
 
     private static void Save() => SettingsStore.Save();
 }

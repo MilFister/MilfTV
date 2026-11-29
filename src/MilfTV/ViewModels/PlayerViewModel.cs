@@ -44,7 +44,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsFullView), nameof(ShowsApp))] private bool _isOpen;
     /// <summary>Lecture réduite dans le mini-lecteur flottant : l'application reste utilisable dessous.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsFullView), nameof(ShowsApp))] private bool _isMini;
-    [ObservableProperty] private bool _isLive;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPreviousChannel))] private bool _isLive;
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private string? _subtitle;
     [ObservableProperty] private string? _logoUrl;
@@ -92,9 +92,17 @@ public sealed partial class PlayerViewModel : ViewModelBase
     public ObservableCollection<LiveChannel> ZapChannels { get; } = new();
     public ObservableCollection<Episode> ZapEpisodes { get; } = new();
 
-    [ObservableProperty] private LiveChannel? _currentChannel;
-    [ObservableProperty] private Movie? _currentMovie;
-    [ObservableProperty] private Series? _currentSeries;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCast))] private LiveChannel? _currentChannel;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCast))] private Movie? _currentMovie;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanCast))] private Series? _currentSeries;
+
+    /// <summary>Média diffusable (chaîne, film, épisode d'une source) ; pas un enregistrement local.</summary>
+    // Télé : pas de diffusion vers un autre téléviseur.
+    public bool CanCast => !Platform.IsTv && (CurrentChannel is not null || CurrentMovie is not null || CurrentSeries is not null);
+
+    /// <summary>Diffuser sur un Chromecast ou un téléviseur DLNA.</summary>
+    [RelayCommand]
+    private void Cast() => _main.Cast.OpenPicker();
     [ObservableProperty] private Episode? _currentEpisode;
 
     public bool HasEpisodes => ZapEpisodes.Count > 0;
@@ -113,6 +121,35 @@ public sealed partial class PlayerViewModel : ViewModelBase
         Engine.FileLoaded += OnFileLoaded;
         Engine.TracksChanged += RefreshTracks;
         Engine.PlaybackRestarted += () => IsLoading = false;
+        Engine.RecordingFailed += () =>
+        {
+            if (_recordingEntry is null) return;
+            Log.Warn("Enregistrement immédiat : le moteur vidéo ne peut pas écrire ce format");
+            StopRecording(Loc.T("Toast.RecFailed"), Loc.T("Rec.EngineCannotRecord"), error: true);
+        };
+        Platform.AudioInterrupted += transient => Dispatcher.UIThread.Post(() => OnAudioInterrupted(transient));
+        Platform.AudioRestored += () => Dispatcher.UIThread.Post(OnAudioRestored);
+    }
+
+    /// <summary>Lecture mise en pause par une interruption passagère du son (reprise automatique à sa fin).</summary>
+    private bool _pausedForAudio;
+
+    /// <summary>Son pris par le système (appel, autre appli, casque débranché) : pause.</summary>
+    private void OnAudioInterrupted(bool transient)
+    {
+        if (!IsOpen || !Engine.IsInitialized || Engine.Paused) return;
+        if (IsLive) _timeshifted = true;
+        Engine.SetPause(true);
+        _pausedForAudio = transient;
+        NotifyActivity();
+        Log.Info(transient ? "Lecture en pause : son interrompu par le système" : "Lecture en pause : son repris par une autre appli ou casque débranché");
+    }
+
+    private void OnAudioRestored()
+    {
+        if (!_pausedForAudio) return;
+        _pausedForAudio = false;
+        if (IsOpen && Engine.IsInitialized && Engine.Paused) Engine.SetPause(false);
     }
 
     public void InitializeEngine()
@@ -132,6 +169,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
     public async Task PlayChannelAsync(LiveChannel ch, IEnumerable<LiveChannel>? zapList = null)
     {
         SaveProgress(final: true);
+        // Chaîne quittée : « chaîne précédente » y revient d'un appui (touche Z, bouton du lecteur).
+        if (IsLive && CurrentChannel is { } left && left != ch) PreviousChannel = left;
         if (zapList is not null)
         {
             ZapChannels.Clear();
@@ -219,6 +258,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         {
             _openPending = false;
             Engine.Open(path, new MediaOpenOptions(false));
+            if (_inBackground) Engine.SetPause(true);
         }
         catch (Exception ex)
         {
@@ -264,6 +304,10 @@ public sealed partial class PlayerViewModel : ViewModelBase
         NextEpisode = null;
         NextEpisodeCountdown = 0;
         ZapChannels.Clear();
+        // Film ou enregistrement après un épisode : la liste d'épisodes de l'ancienne série disparaît (l'épisode la remplit de nouveau).
+        ZapEpisodes.Clear();
+        OnPropertyChanged(nameof(HasEpisodes));
+        OnPropertyChanged(nameof(HasPreviousChannel));
     }
 
     private async Task OpenAsync(CatalogItem item, Episode? episode, MediaOpenOptions opts)
@@ -271,6 +315,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         _openCts?.Cancel();
         var cts = _openCts = new CancellationTokenSource();
         _openPending = true;
+        StillWatchingPrompt = false; // question « Toujours là ? » d'une lecture précédente
         Show();
         ErrorMessage = null;
         IsLoading = true;
@@ -298,7 +343,9 @@ public sealed partial class PlayerViewModel : ViewModelBase
                 Engine.SetSpeed(1);
             }
             _openPending = false;
-            Engine.Open(info.Url, opts with { UserAgent = info.UserAgent ?? opts.UserAgent, Referrer = info.Referrer });
+            Engine.Open(info.Url, opts with { UserAgent = info.UserAgent ?? opts.UserAgent, Referrer = info.Referrer,
+                AllowInvalidCertificate = Lib.Source?.AllowInvalidCertificate == true });
+            if (_inBackground) Engine.SetPause(true); // ouverture finie appli en arrière-plan : pas de son
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -432,14 +479,22 @@ public sealed partial class PlayerViewModel : ViewModelBase
             }
         }
 
-        // masquage automatique des contrôles
+        // masquage automatique des contrôles (délai réglable ; pointeur posé sur un bouton des bandes : ils restent)
         var idle = (DateTime.UtcNow - _lastActivity).TotalSeconds;
-        var keep = IsPaused || IsSidePanelOpen || IsTracksPanelOpen || IsMenuOpen || IsStatsOpen || ErrorMessage is not null || IsLoading;
+        var keep = IsPaused || IsSidePanelOpen || IsTracksPanelOpen || IsMenuOpen || IsStatsOpen || ErrorMessage is not null || IsLoading
+                   || PointerOverControls;
         if (IsStatsOpen && _tickCount % 5 == 0) UpdateStats();
-        if (ControlsVisible && idle > 3.5 && !keep) ControlsVisible = false;
+        if (ControlsVisible && idle > HideDelay && !keep) ControlsVisible = false;
 
         // enregistrement immédiat : arrêt automatique, repli en .ts, espace disque
         TickRecording();
+        // Android : enregistrement confié au service (voir ToggleRecord) terminé ou annulé : le bouton redevient libre.
+        if (_delegatedRecording is { } dr && _tickCount % 25 == 0
+            && UserDataStore.GetRecordings().FirstOrDefault(x => x.Id == dr.Id)?.Status is not (RecordingStatus.Scheduled or RecordingStatus.Recording))
+        {
+            _delegatedRecording = null;
+            IsRecording = Engine.RecordingPath is not null || _delegatedRecording is not null;
+        }
 
         var v = Engine.Version;
         if (v == _lastVersion) return;
@@ -569,8 +624,12 @@ public sealed partial class PlayerViewModel : ViewModelBase
         try
         {
             var now = DateTimeOffset.Now;
-            _channelPrograms = await Lib.GetChannelProgramsAsync(ch, now.AddHours(-6), now.AddHours(24));
-            if (CurrentChannel == ch) UpdateNowFromCache();
+            var programs = await Lib.GetChannelProgramsAsync(ch, now.AddHours(-6), now.AddHours(24));
+            // Zap rapide : la réponse d'une chaîne quittée (guide lent du fournisseur) arrivait après celle de la chaîne
+            // regardée et la remplaçait (titre et « À suivre » d'une autre chaîne).
+            if (CurrentChannel != ch) return;
+            _channelPrograms = programs;
+            UpdateNowFromCache();
         }
         catch (Exception ex)
         {
@@ -634,16 +693,39 @@ public sealed partial class PlayerViewModel : ViewModelBase
         if (Engine.IsInitialized) Engine.SetString("sub-margin-y", value ? "120" : "34");
     }
 
+    /// <summary>Pointeur posé sur un élément des bandes du haut ou du bas (bouton, progression…) : les commandes restent
+    /// affichées (renseigné par la vue).</summary>
+    public bool PointerOverControls { get; set; }
+
+    /// <summary>Délai sans activité avant le masquage des commandes (réglage de l'appareil, borné à 1–15 s comme dans les Paramètres).</summary>
+    private static double HideDelay => Math.Clamp(SettingsStore.Current.PlayerControlsHideDelay, 1, 15);
+
     public void NotifyActivity()
     {
         _lastActivity = DateTime.UtcNow;
         if (!ControlsVisible) ControlsVisible = true;
     }
 
+    /// <summary>Appli passée en arrière-plan (Android) : lecture en pause, y compris une ouverture encore en cours qui
+    /// démarrera en pause. Une bascule pause/lecture relançait la vidéo si l'état n'était pas encore à jour.</summary>
+    public void PauseForBackground()
+    {
+        _inBackground = true;
+        if (!IsOpen || !Engine.IsInitialized) return;
+        if (IsLive && !Engine.Paused) _timeshifted = true;
+        Engine.SetPause(true);
+    }
+
+    /// <summary>Retour au premier plan : les prochaines ouvertures démarrent normalement (la pause reste).</summary>
+    public void ResumeFromBackground() => _inBackground = false;
+
+    private bool _inBackground;
+
     [RelayCommand]
     private void TogglePause()
     {
         NotifyActivity();
+        _pausedForAudio = false; // choix de l'utilisateur : pas de reprise automatique
         if (IsLive && !Engine.Paused) _timeshifted = true;
         Engine.TogglePause();
     }
@@ -910,7 +992,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         }
         var list = q.ToList();
         PanelChannels = list;
-        Lib.UpdateNowNext(list.Count > 600 ? list.Take(600).ToList() : list);
+        Lib.UpdateNowNext(list.Count > 600 ? list.Take(600).ToList() : list, this);
         PanelSelection = CurrentChannel is { } cur && list.Contains(cur) ? cur : list.FirstOrDefault();
     }
 
@@ -970,6 +1052,13 @@ public sealed partial class PlayerViewModel : ViewModelBase
             StopRecording();
             return;
         }
+        if (_delegatedRecording is { } delegated)
+        {
+            _main.Recorder.Cancel(delegated);
+            _delegatedRecording = null;
+            IsRecording = Engine.RecordingPath is not null;
+            return;
+        }
         var s = SettingsStore.Current;
         var folder = s.RecordingsFolder;
         // Limite commune aux enregistrements programmés et immédiats : pas de file d'attente.
@@ -981,6 +1070,18 @@ public sealed partial class PlayerViewModel : ViewModelBase
         if (Recording.DiskSpace.IsLow(folder, out var freeGb))
         {
             _main.Toast(Loc.T("Toast.RecFailed"), Recording.DiskSpace.LowMessage(freeGb), true);
+            return;
+        }
+        if (OperatingSystem.IsAndroid())
+        {
+            // Android : libmpv n'y a pas de modules d'écriture (« Output format not found ») et l'enregistrement par le
+            // moteur vidéo n'écrivait rien. Il est confié au service d'enregistrement, qui copie le flux MPEG-TS par sa
+            // propre connexion : copie du MPEG-TS, ou des segments pour un flux HLS (un abonnement limité à une connexion
+            // peut refuser cette seconde connexion).
+            var start = DateTimeOffset.Now;
+            _delegatedRecording = _main.Recorder.Schedule(CurrentChannel, NowTitle ?? CurrentChannel.Name, start,
+                InstantStopTime(start) ?? start.AddHours(4));
+            IsRecording = true;
             return;
         }
         var format = Recording.RecordingNames.NormalizeFormat(s.RecordingFormat);
@@ -1015,6 +1116,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
     }
 
     private RecordingEntry? _recordingEntry;
+    /// <summary>Android : enregistrement « depuis le lecteur » confié au service d'enregistrement (connexion à part).</summary>
+    private RecordingEntry? _delegatedRecording;
     /// <summary>Chaîne enregistrée (peut différer de CurrentChannel pendant un changement de chaîne).</summary>
     private LiveChannel? _recordingChannel;
     /// <summary>Heure d'arrêt automatique de l'enregistrement immédiat (null = pas d'arrêt).</summary>
@@ -1029,6 +1132,12 @@ public sealed partial class PlayerViewModel : ViewModelBase
 
     /// <summary>Vrai pendant un enregistrement immédiat (compté dans la limite d'enregistrements simultanés).</summary>
     public bool HasInstantRecording => _recordingEntry is not null;
+
+    /// <summary>Cet enregistrement est l'enregistrement immédiat en cours du lecteur.</summary>
+    public bool IsInstantRecording(long id) => _recordingEntry?.Id == id;
+
+    /// <summary>« Annuler » sur la page des enregistrements : arrête l'enregistrement immédiat (la lecture continue).</summary>
+    public void StopInstantRecording() => StopRecording();
 
     /// <summary>Heure d'arrêt automatique selon le réglage : 0 = jamais, -1 = fin du programme en cours
     /// (d'après le guide ; pas d'arrêt si le guide ne le connaît pas), sinon nombre de minutes.</summary>
@@ -1197,6 +1306,50 @@ public sealed partial class PlayerViewModel : ViewModelBase
         await PlayChannelAsync(ch);
     }
 
+    /// <summary>Chaîne regardée juste avant (en direct).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPreviousChannel))] private LiveChannel? _previousChannel;
+    public bool HasPreviousChannel => IsLive && PreviousChannel is not null;
+
+    [RelayCommand]
+    private void ZapPrevious()
+    {
+        NotifyActivity();
+        if (IsLive && PreviousChannel is { } previous) _ = PlayChannelAsync(previous);
+    }
+
+    private string _channelDigits = "";
+    private DispatcherTimer? _digitTimer;
+
+    /// <summary>Saisie du numéro de chaîne (chiffres du clavier ou de la télécommande) : la chaîne est lancée 1,5 s après le
+    /// dernier chiffre.</summary>
+    public void EnterChannelDigit(int digit)
+    {
+        if (!IsLive) return;
+        NotifyActivity();
+        if (_channelDigits.Length >= 5) _channelDigits = "";
+        _channelDigits += digit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Flash(Loc.T("Player.ChannelNumber", _channelDigits));
+        _digitTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(1.5), DispatcherPriority.Normal, (_, _) =>
+        {
+            _digitTimer!.Stop();
+            ZapToTypedNumber();
+        });
+        _digitTimer.Stop();
+        _digitTimer.Start();
+    }
+
+    private void ZapToTypedNumber()
+    {
+        var typed = _channelDigits;
+        _channelDigits = "";
+        if (!IsLive || !int.TryParse(typed, out var number)) return;
+        // D'abord dans la liste en cours (catégorie), sinon dans toutes les chaînes visibles.
+        var channel = ZapChannels.FirstOrDefault(c => c.Number == number)
+                      ?? Lib.Catalog?.Channels.FirstOrDefault(c => c.Number == number && !Lib.IsHidden(c));
+        if (channel is null) { Flash(Loc.T("Player.ChannelNumberNone", number)); return; }
+        if (channel != CurrentChannel) _ = PlayChannelAsync(channel);
+    }
+
     public void ZapRelative(int delta)
     {
         if (!IsLive || CurrentChannel is null || ZapChannels.Count < 2) return;
@@ -1327,6 +1480,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
     public void Close()
     {
         if (!IsOpen) return;
+        StillWatchingPrompt = false;
         SaveProgress(final: true);
         if (Engine.RecordingPath is not null || _recordingEntry is not null) StopRecording();
         _openCts?.Cancel();
@@ -1354,13 +1508,18 @@ public sealed partial class PlayerViewModel : ViewModelBase
     public bool ShowsApp => !IsOpen || IsMini;
 
     /// <summary>Texte d'aide du bouton retour du lecteur, selon le réglage.</summary>
-    public string LeaveTip => SettingsStore.Current.MiniPlayerOnBack ? Loc.T("Player.BackToMini") : Loc.T("Ui.FermerLeLecteurEchap");
+    public string LeaveTip => MiniOnBack ? Loc.T("Player.BackToMini") : Loc.T("Ui.FermerLeLecteurEchap");
+
+    /// <summary>Retour → mini-lecteur : réglage de l'utilisateur, sur ordinateur seulement. Le téléphone n'a pas de
+    /// mini-lecteur (le lecteur y occupe tout l'écran) : réduire laissait la vidéo figée à l'écran, sans commandes.</summary>
+    private static bool MiniOnBack => SettingsStore.Current.MiniPlayerOnBack && !Platform.IsMobile;
 
     /// <summary>Réduit la vidéo dans une fenêtre flottante : la lecture continue pendant la navigation.</summary>
     [RelayCommand]
     public void EnterMini()
     {
-        if (!IsOpen || IsMini) return;
+        // Pas de mini-lecteur sur téléphone (voir MiniOnBack).
+        if (!IsOpen || IsMini || Platform.IsMobile) return;
         if (_main.IsFullscreen) _main.IsFullscreen = false;
         IsSidePanelOpen = IsTracksPanelOpen = false;
         IsMini = true;
@@ -1380,7 +1539,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
     [RelayCommand]
     public void Leave()
     {
-        if (SettingsStore.Current.MiniPlayerOnBack) EnterMini();
+        if (MiniOnBack) EnterMini();
         else Close();
     }
 

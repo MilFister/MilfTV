@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Thème de l'activité : sans barre d'action, fond sombre au démarrage (avant le premier dessin d'Avalonia). -->
+  <style name="MilfTV.Theme" parent="@style/Theme.AppCompat.NoActionBar">
+    <item name="android:windowBackground">@color/milftv_background</item>
+    <item name="android:statusBarColor">@color/milftv_background</item>
+    <item name="android:navigationBarColor">@color/milftv_background</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+  </style>
+  <color name="milftv_background">#FF0B0B10</color>
+</resources>

@@ -141,7 +141,7 @@ public sealed partial class MainViewModel
     /// <summary>Affiche directement une bande-annonce connue.</summary>
     public void ShowTrailer(string youtubeKey, string title)
     {
-        var key = TrailerHost.ParseYoutubeId(youtubeKey);
+        var key = YoutubeIds.Parse(youtubeKey);
         if (key is null) return;
         _trailerCts?.Cancel();
         if (!TrailerHost.IsRuntimeAvailable)
@@ -178,11 +178,11 @@ public sealed partial class MainViewModel
     [RelayCommand]
     public void OpenTrailerInBrowser(string? key)
     {
-        key = TrailerHost.ParseYoutubeId(key ?? TrailerKey);
+        key = YoutubeIds.Parse(key ?? TrailerKey);
         if (key is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo("https://www.youtube.com/watch?v=" + Uri.EscapeDataString(key)) { UseShellExecute = true });
+            Platform.OpenUrl("https://www.youtube.com/watch?v=" + Uri.EscapeDataString(key));
         }
         catch (Exception ex)
         {
@@ -211,8 +211,8 @@ public static class TrailerResolver
         if (!string.IsNullOrWhiteSpace(tmdbId) && tmdb.IsConfigured)
         {
             var key = await tmdb.GetTrailerKeyAsync(kind, tmdbId, Language(), ct);
-            if (TrailerHost.ParseYoutubeId(key) is { } k) return k;
+            if (YoutubeIds.Parse(key) is { } k) return k;
         }
-        return TrailerHost.ParseYoutubeId(fallbackKey);
+        return YoutubeIds.Parse(fallbackKey);
     }
 }

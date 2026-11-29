@@ -1,0 +1,113 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Studio",
+  "author": "MilfTV",
+  "radius": 8,
+  "dark": {
+    "background": "#1B1B1D",
+    "surface": "#262629",
+    "text": "#F2F2F2",
+    "accent": "#F4B740"
+  },
+  "light": {
+    "background": "#F5F4F0",
+    "surface": "#FFFFFF",
+    "text": "#1D1D1D",
+    "accent": "#A16207"
+  },
+  "effects": {
+    "hover": "outline",
+    "motion": "normal"
+  },
+  "nav": {
+    "position": "left",
+    "items": []
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "greeting",
+        "line": 0,
+        "span": 7,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "shortcuts",
+        "line": 0,
+        "span": 5,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "hero",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 2,
+        "span": 7,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "favchannels",
+        "line": 2,
+        "span": 5,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 3,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 3,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recommended",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "series",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  }
+}

@@ -279,7 +279,7 @@ public sealed class PosterPreviewController
     /// <summary>Position réelle du pointeur dans le calque (y compris au-dessus de la vidéo native ou hors de la fenêtre).</summary>
     private Point? CursorInLayer()
     {
-        if (!GetCursorPos(out var pt)) return null;
+        if (!OperatingSystem.IsWindows() || !GetCursorPos(out var pt)) return null;
         var client = _window.PointToClient(new PixelPoint(pt.X, pt.Y));
         return _window.TranslatePoint(client, _layer);
     }

@@ -1,7 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using MilfTV.Core;
 using MilfTV.Data;
@@ -19,6 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitThemeTransition();
         // Scénarios de test : ne pas voler le focus à l'utilisateur.
         if (DevScript.IsEnabled) ShowActivated = false;
         var s = SettingsStore.Current;
@@ -64,7 +69,90 @@ public partial class MainWindow : Window
             if (e.PropertyName is nameof(Library.IsLoading) or nameof(Library.Catalog) or nameof(Library.Error))
                 UpdateOverlays();
         };
+        Theming.ThemeService.Changed += ApplyThemeLayout;
+        ApplyThemeLayout();
     }
+
+    // ───────────── Thème : position du menu, fond, taille générale ─────────────
+
+    private string _navPosition = "left";
+    private bool _layoutApplied;
+
+    /// <summary>Menu à gauche, en icônes seules (rail) ou en haut ; fond dégradé ou image ; zoom de l'interface.</summary>
+    private void ApplyThemeLayout()
+    {
+        var pos = Theming.ThemeService.Nav?.Position is "rail" or "top" ? Theming.ThemeService.Nav.Position : "left";
+        if (pos != _navPosition || !_layoutApplied)
+        {
+            _navPosition = pos;
+            _layoutApplied = true;
+            AppLayer.Classes.Set("navRail", pos == "rail");
+            AppLayer.Classes.Set("navTop", pos == "top");
+            AppLayer.ColumnDefinitions[0].Width = new GridLength(pos switch { "rail" => 84, "top" => 0, _ => 236 });
+            Sidebar.IsVisible = pos != "top";
+            TopNav.IsVisible = TopTools.IsVisible = pos == "top";
+            // Menu habituel : la recherche reste centrée (200 de chaque côté) ; menu en haut : elle prend la place restante.
+            TopLeft.MinWidth = TopRight.MinWidth = pos == "top" ? 0 : 200;
+            SearchHost.MaxWidth = pos == "top" ? 380 : 560;
+            SearchHost.HorizontalAlignment = pos == "top" ? Avalonia.Layout.HorizontalAlignment.Stretch : Avalonia.Layout.HorizontalAlignment.Center;
+        }
+        else _navPosition = pos;
+
+        FitTopBar();
+
+        var backdrop = Theming.ThemeService.Backdrop;
+        BackdropLayer.Background = backdrop;
+        BackdropLayer.IsVisible = backdrop is not null;
+        BackdropShade.Opacity = Theming.ThemeService.BackdropDim;
+        BackdropShade.IsVisible = backdrop is not null && Theming.ThemeService.BackdropDim > 0;
+
+        var zoom = Theming.ThemeService.Zoom;
+        AppZoom.Zoom = zoom;
+    }
+
+    /// <summary>Menu en haut : le champ de recherche prend une largeur fixe (sinon son texte d'invitation, très long,
+    /// repousse le menu) et se resserre sur une fenêtre étroite, où le nom à côté du logo disparaît.</summary>
+    private void FitTopBar()
+    {
+        if (_navPosition != "top")
+        {
+            SearchHost.IsVisible = true;
+            TopLogoText.IsVisible = true;
+            return;
+        }
+        // Après la mise en page (entrées du menu reconstruites, bouton Retour apparu…).
+        Dispatcher.UIThread.Post(FitTopBarNow, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Menu en haut, fenêtre étroite : le nom à côté du logo, puis la recherche, laissent leur place au menu.</summary>
+    private void FitTopBarNow()
+    {
+        if (_navPosition != "top" || TopBar.Bounds.Width <= 0) return;
+        TopLogoText.IsVisible = true;
+        SearchHost.IsVisible = true;
+        double Needed(Control c)
+        {
+            c.Measure(Size.Infinity);
+            return c.DesiredSize.Width;
+        }
+        var free = TopBar.Bounds.Width - Needed(TopLeft) - Needed(TopRight);
+        if (free < 240)
+        {
+            free += TopLogoText.DesiredSize.Width + 9;
+            TopLogoText.IsVisible = false;
+        }
+        SearchHost.IsVisible = free >= 140;
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        FitTopBar();
+    }
+
+    /// <summary>Bouton d'où s'ouvrent les menus du profil et de la source (barre latérale, ou barre du haut).</summary>
+    private Control ProfileAnchor => _navPosition == "top" ? TopProfileButton : ProfileButton;
+    private Control SourceAnchor => _navPosition == "top" ? TopSourceButton : SourceButton;
 
     private MainViewModel? Vm => DataContext as MainViewModel;
 
@@ -97,6 +185,8 @@ public partial class MainWindow : Window
             vm.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName == nameof(MainViewModel.IsFullscreen)) ApplyFullscreen(vm.IsFullscreen);
+                if (args.PropertyName == nameof(MainViewModel.CurrentPage)) UpdateOverlays();
+                if (args.PropertyName is nameof(MainViewModel.CanGoBack) or nameof(MainViewModel.NavPosition)) FitTopBar();
             };
             WatchTrailerState(vm);
         }
@@ -107,7 +197,9 @@ public partial class MainWindow : Window
     {
         var lib = Library.Instance;
         FirstLoad.IsVisible = lib.IsLoading && lib.Catalog is null;
-        LoadError.IsVisible = !lib.IsLoading && lib.Catalog is null && lib.Error is not null && lib.Source is not null;
+        // Les Paramètres restent accessibles (source à corriger, configuration distante…) : l'erreur ne les recouvre pas.
+        LoadError.IsVisible = !lib.IsLoading && lib.Catalog is null && lib.Error is not null && lib.Source is not null
+                              && Vm?.CurrentPage is not ViewModels.SettingsViewModel;
     }
 
     private void ApplyFullscreen(bool fullscreen)
@@ -159,13 +251,28 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Zone de titre (barre du haut, logo, barre du lecteur) : glisser déplace la fenêtre, double-clic l'agrandit.
+    /// Les boutons et le champ de recherche gardent leurs clics : ils traitent l'appui avant qu'il n'arrive ici.</summary>
     private void OnDragPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        if (e.Handled || WindowState == WindowState.FullScreen || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        e.Handled = true;
+        if (DragProbe)
         {
-            if (e.ClickCount == 2) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-            else BeginMoveDrag(e);
+            Log.Info($"DevScript zone de titre : déplacement depuis {(sender as Control)?.Name ?? sender?.GetType().Name} ({(e.Source as Control)?.GetType().Name}) clics={e.ClickCount}");
+            return;
         }
+        if (e.ClickCount == 2) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else BeginMoveDrag(e);
+    }
+
+    /// <summary>Scénarios de test : l'appui dans la zone de titre est journalisé au lieu de déplacer la fenêtre.</summary>
+    internal static bool DragProbe { get; set; }
+
+    /// <summary>Barre latérale : sa bande du haut (même hauteur que la barre supérieure) fait aussi partie de la zone de titre.</summary>
+    private void OnSidebarPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetPosition(Sidebar).Y < 56) OnDragPressed(sender, e);
     }
 
     private void OnPreviewPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -298,7 +405,8 @@ public partial class MainWindow : Window
             menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { Header = Localization.Loc.T("Source.MenuRefresh"), Command = vm.RefreshCatalogCommand });
         }
-        menu.ShowAt(SourceButton);
+        if (_navPosition == "top") menu.Placement = PlacementMode.BottomEdgeAlignedRight;
+        menu.ShowAt(SourceAnchor);
     }
 
     /// <summary>Menu du profil actif : modifier le profil ou son avatar, ses réglages, changer de profil, se déconnecter.</summary>
@@ -318,7 +426,8 @@ public partial class MainWindow : Window
         flyout.FlyoutPresenterClasses.Add("profileMenu");
         menu.CloseRequested += () => flyout.Hide();
         _profileMenu = flyout;
-        flyout.ShowAt(ProfileButton);
+        if (_navPosition == "top") flyout.Placement = PlacementMode.BottomEdgeAlignedRight;
+        flyout.ShowAt(ProfileAnchor);
     }
 
     private void OnEditSourceClick(object? sender, RoutedEventArgs e)
@@ -375,4 +484,92 @@ public partial class MainWindow : Window
             try { Vm?.Player.Engine.Dispose(); } catch { /* fermeture */ }
         });
     }
+
+    // ───────────── Fondu enchaîné des changements de thème ─────────────
+
+    /// <summary>Durée du fondu (modifiable par les scénarios de test).</summary>
+    internal static int ThemeFadeMs { get; set; } = 380;
+    private WriteableBitmap? _themeFadeBitmap;
+    private bool _windowShown;
+
+    private void InitThemeTransition()
+    {
+        Opened += (_, _) => _windowShown = true;
+        Theming.ThemeService.Transition = RunThemeTransition;
+    }
+
+    /// <summary>Clair / sombre ou thème graphique : l'écran d'avant (le contenu de l'application) est figé dans une
+    /// image posée par-dessus, le nouveau thème s'applique dessous, puis l'image s'efface. Fluide quel que soit le
+    /// nombre d'éléments, couleurs internes des contrôles comprises. Sans fondu si Windows désactive les animations.</summary>
+    private void RunThemeTransition(Action apply)
+    {
+        var layer = AppLayer;
+        if (!_windowShown || !IsVisible || WindowState == WindowState.Minimized || !layer.IsVisible
+            || layer.Bounds.Width < 1 || layer.Bounds.Height < 1 || _themeFadeBitmap is not null || !SystemAnimationsEnabled())
+        {
+            apply();
+            return;
+        }
+        try
+        {
+            var scale = RenderScaling;
+            // Copie de la fenêtre entière : rendre un calque seul appliquerait l'échelle d'affichage deux fois.
+            var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(Bounds.Width * scale)), Math.Max(1, (int)Math.Ceiling(Bounds.Height * scale)));
+            // Rendu à l'échelle de l'écran, puis copie des pixels dans une image ordinaire : affichée directement,
+            // une RenderTargetBitmap à 175 % apparaît agrandie ; l'image ordinaire est simplement étirée à la fenêtre.
+            using var rtb = new RenderTargetBitmap(size, new Vector(96 * scale, 96 * scale));
+            rtb.Render(this);
+            var bmp = new WriteableBitmap(size, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using (var fb = bmp.Lock()) rtb.CopyPixels(new PixelRect(size), fb.Address, fb.RowBytes * size.Height, fb.RowBytes);
+            _themeFadeBitmap = bmp;
+            ThemeFade.Transitions = null;
+            ThemeFade.Source = bmp;
+            ThemeFade.Opacity = 1;
+            ThemeFade.IsVisible = true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Transition de thème : " + ex.Message);
+            EndThemeFade();
+            apply();
+            return;
+        }
+        apply();
+        // Le nouveau thème est dessiné sous l'image ; l'effacement part au rendu suivant.
+        Dispatcher.UIThread.Post(() =>
+        {
+            ThemeFade.Transitions = new Transitions
+            {
+                new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(ThemeFadeMs), Easing = new CubicEaseInOut() },
+            };
+            ThemeFade.Opacity = 0;
+            DispatcherTimer.RunOnce(EndThemeFade, TimeSpan.FromMilliseconds(ThemeFadeMs + 60));
+        }, DispatcherPriority.Background);
+    }
+
+    private void EndThemeFade()
+    {
+        ThemeFade.IsVisible = false;
+        ThemeFade.Transitions = null;
+        ThemeFade.Source = null;
+        _themeFadeBitmap?.Dispose();
+        _themeFadeBitmap = null;
+    }
+
+    /// <summary>Réglage Windows « Effets d'animation » (accessibilité) : désactivé, pas de fondu.</summary>
+    private static bool SystemAnimationsEnabled()
+    {
+        try
+        {
+            var enabled = true;
+            return !OperatingSystem.IsWindows() || !SystemParametersInfo(0x1042 /* SPI_GETCLIENTAREAANIMATION */, 0, ref enabled, 0) || enabled;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint param, ref bool value, uint winIni);
 }

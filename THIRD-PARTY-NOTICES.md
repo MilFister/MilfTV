@@ -11,8 +11,20 @@ MilfTV ships with the components below. Their licence texts are in the `licenses
 | ANGLE (OpenGL ES on Direct3D 11, through Avalonia.Angle.Windows.Natives) | 2.1.25547 | BSD-3-Clause, see `licenses/ANGLE-LICENSE.txt` | <https://chromium.googlesource.com/angle/angle> |
 | Skia and HarfBuzz (through SkiaSharp and HarfBuzzSharp) | 2.88.9 / 8.3.1.1 | MIT, with the notices in `licenses/SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt` | <https://github.com/mono/SkiaSharp> |
 | SQLite (through SQLitePCLRaw.lib.e_sqlite3) | 3.x | Public domain | <https://sqlite.org> |
+| Icon font (`Assets/Fonts/MilfTVIcons.ttf`): 76 icons from Fluent UI System Icons, remapped by MilfTV | commit a3de632 (2026) | MIT. Copyright © 2020 Microsoft Corporation | <https://github.com/microsoft/fluentui-system-icons> |
 
 The ARM64 version ships the ARM64 build of the same Khronos loader published by the Silk.NET project (.NET Foundation, package `Silk.NET.Vulkan.Loader.Native` 2025.9.12, Apache-2.0), and the ARM64 (aarch64) build of libmpv from the same source and date as the x64 one.
+
+### Android version (phone, tablet and TV)
+
+| Component | Version | Licence | Source |
+|---|---|---|---|
+| libmpv-android (`libmpv.so`, `libplayer.so`): mpv with FFmpeg and the other libraries of the build, for arm64-v8a, armeabi-v7a, x86 and x86_64 | 1.1.0 (Maven Central `dev.jdtech.mpv:libmpv`) | GPL-3.0-or-later | <https://github.com/jarnedemeulemeester/libmpv-android> |
+| Avalonia.Android | 11.3.23 | MIT. Copyright © The AvaloniaUI Project | <https://github.com/AvaloniaUI/Avalonia> |
+| Skia, HarfBuzz and SQLite for Android (SkiaSharp and SkiaSharp.NativeAssets.Android, HarfBuzzSharp.NativeAssets.Android, SQLitePCLRaw.lib.e_sqlite3.android); SkiaSharp 3 is used on Android for its 16 KB page-aligned native library | 3.119.4 / 8.3.1.1 / 2.1.13 | MIT / MIT / Apache-2.0 (SQLite itself: public domain) | <https://github.com/mono/SkiaSharp>, <https://github.com/ericsink/SQLitePCL.raw> |
+| AndroidX, Kotlin standard library, Guava ListenableFuture, JetBrains annotations (through the Xamarin.AndroidX.*, Xamarin.Kotlin.*, Xamarin.Google.Guava.ListenableFuture and Xamarin.Jetbrains.Annotations packages) | as resolved by Avalonia.Android 11.3.23 | Apache-2.0 for the libraries (see `licenses/Apache-2.0.txt`); MIT for the .NET bindings (© Microsoft Corporation) | <https://developer.android.com/jetpack/androidx>, <https://github.com/dotnet/android-libraries> |
+
+The Android version is not affected by the Windows-only components above (Vulkan loader, ANGLE, WebView2, Velopack runtime features). The source code of libmpv-android and of the libraries it contains is available from the project above, for the referenced version.
 
 The Vulkan loader is used only when Windows does not already provide one (it normally comes with the graphics driver). libmpv needs it to start, even though MilfTV draws the video through OpenGL.
 
@@ -24,13 +36,16 @@ MilfTV itself is licensed under the GNU General Public License v3.0 (see `LICENS
 |---|---|---|---|
 | Avalonia (Avalonia, Desktop, Win32, Skia, Themes.Fluent, Themes.Simple, Controls.ColorPicker, FreeDesktop, Native, X11, Remote.Protocol) | 11.3.23 | MIT | © 2013-2026 The AvaloniaUI Project |
 | Avalonia.Controls.ItemsRepeater | 11.1.5 | MIT | © 2013-2024 The AvaloniaUI Project |
+| BouncyCastle.Cryptography | 2.7.0 | MIT | © 2000-2026 The Legion of the Bouncy Castle Inc. |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | © .NET Foundation and Contributors |
 | HarfBuzzSharp, HarfBuzzSharp.NativeAssets.Win32 | 8.3.1.1 | MIT | © Microsoft Corporation |
 | MicroCom.Runtime | 0.11.0 | MIT | © 2021 Nikita Tsukanov |
 | Microsoft.Data.Sqlite.Core | 10.0.15 | MIT | © Microsoft Corporation |
+| Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions | 8.0.2, 8.0.3 | MIT | © Microsoft Corporation |
 | Microsoft.Web.WebView2 | 1.0.4370.26 | BSD-style, see `licenses/WebView2-SDK-LICENSE.txt` | © Microsoft Corporation |
 | SkiaSharp, SkiaSharp.NativeAssets.Win32 | 2.88.9 | MIT | © Microsoft Corporation |
 | SQLitePCLRaw (bundle_e_sqlite3, core, lib.e_sqlite3, provider.e_sqlite3) | 2.1.13 | Apache-2.0, see `licenses/Apache-2.0.txt` | © 2014-2024 SourceGear, LLC |
+| SSH.NET | 2026.0.1 | MIT | © 2010-2026 Renci |
 | System.Security.Cryptography.ProtectedData | 10.0.15 | MIT | © Microsoft Corporation |
 | Tmds.DBus.Protocol | 0.21.3 | MIT | © Tom Deseyn |
 | Velopack | 1.2.161 | MIT | © Velopack Ltd. |

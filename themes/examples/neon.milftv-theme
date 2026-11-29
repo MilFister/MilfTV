@@ -1,0 +1,135 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Néon",
+  "author": "MilfTV",
+  "radius": 10,
+  "dark": {
+    "background": "#0A0B0E",
+    "surface": "#181A1F",
+    "text": "#FAFAFA",
+    "accent": "#4ADE80"
+  },
+  "light": {
+    "background": "#F3F6F4",
+    "surface": "#FFFFFF",
+    "text": "#111312",
+    "accent": "#16A34A"
+  },
+  "effects": {
+    "hover": "glow",
+    "shadows": false,
+    "motion": "fast"
+  },
+  "nav": {
+    "position": "left",
+    "items": [
+      {
+        "key": "home",
+        "hidden": false
+      },
+      {
+        "key": "live",
+        "hidden": false
+      },
+      {
+        "key": "series",
+        "hidden": false
+      },
+      {
+        "key": "movies",
+        "hidden": false
+      },
+      {
+        "key": "favorites",
+        "hidden": false
+      },
+      {
+        "key": "guide",
+        "hidden": false
+      },
+      {
+        "key": "recordings",
+        "hidden": false
+      }
+    ]
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "greeting",
+        "line": 0,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "hero",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 2,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "favchannels",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentchannels",
+        "line": 3,
+        "span": 6,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recommended",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 6,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "heading { color: accent; }\nnav-item:active { background: alpha(accent, 16%); color: accent; }\nprimary-button { shadow: 0 0 18 2 alpha(accent, 55%); }"
+}

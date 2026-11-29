@@ -27,6 +27,17 @@ public partial class SourceEditorView : UserControl
                 FilePickerFileTypes.All
             }
         });
-        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) vm.Url = path;
+        if (files.Count == 0) return;
+        try
+        {
+            // Android : la playlist choisie (adresse content:// sans chemin) est copiée dans les données de l'appli, que la
+            // source relit ensuite ; pour la mettre à jour, on la choisit de nouveau.
+            vm.Url = await PickedFiles.LocalPathAsync(files[0], 256L * 1024 * 1024,
+                Path.Combine(MilfTV.Core.AppPaths.Roaming, "playlists"));
+        }
+        catch (Exception ex)
+        {
+            MilfTV.Core.Log.Warn("Playlist locale : copie impossible : " + MilfTV.Core.Log.Describe(ex));
+        }
     }
 }

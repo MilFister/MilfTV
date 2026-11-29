@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MilfTV.Localization"
+        x:Class="MilfTV.Views.RemoteGateWindow"
+        Title="MilfTV" Width="460" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterScreen"
+        Icon="avares://MilfTV/Assets/milftv.ico"
+        Background="{DynamicResource AppBg}" Foreground="{DynamicResource TextPrimary}" FontFamily="{DynamicResource TextFont}">
+  <!-- Configuration distante : mot de passe avant l'ouverture de MilfTV (fréquence choisie à la création). -->
+  <StackPanel Margin="28,24,28,24" Spacing="14">
+    <Grid ColumnDefinitions="Auto,*">
+      <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentSoft}">
+        <TextBlock Classes="icon" Text="&#xE753;" FontSize="20" Foreground="{DynamicResource Accent}" />
+      </Border>
+      <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+        <TextBlock Classes="h2" Text="{l:Tr Remote.GateTitle}" />
+        <TextBlock x:Name="ConfigName" Classes="muted" FontSize="13" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Grid>
+    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Remote.GateHint}" />
+    <TextBox x:Name="Password" PasswordChar="●" Watermark="{l:Tr Remote.Password}" />
+    <TextBlock x:Name="Error" Foreground="{DynamicResource Danger}" TextWrapping="Wrap" IsVisible="False" />
+    <StackPanel Orientation="Horizontal" Spacing="10" x:Name="Busy" IsVisible="False">
+      <Arc Classes="spinner small" />
+      <TextBlock Classes="muted" VerticalAlignment="Center" Text="{l:Tr Remote.GateSyncing}" />
+    </StackPanel>
+    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,6,0,0">
+      <Button x:Name="Forgot" Classes="flat" Padding="4,4" HorizontalAlignment="Left" Content="{l:Tr Remote.GateForgot}" />
+      <Button x:Name="QuitButton" Grid.Column="1" Classes="flat" Content="{l:Tr Remote.GateQuit}" Margin="0,0,8,0" />
+      <Button x:Name="OpenButton" Grid.Column="2" Classes="accent" Content="{l:Tr Remote.GateOpen}" IsDefault="True" />
+    </Grid>
+    <!-- Mot de passe oublié : sans lui, la configuration ne se déchiffre pas ; on peut repartir de zéro ici. -->
+    <Border x:Name="ForgotPanel" Classes="card" Padding="14" IsVisible="False" Background="{DynamicResource Surface}">
+      <StackPanel Spacing="10">
+        <TextBlock TextWrapping="Wrap" Text="{l:Tr Remote.GateForgotText}" />
+        <Button x:Name="ResetButton" Classes="danger" HorizontalAlignment="Right" Content="{l:Tr Remote.GateReset}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</Window>

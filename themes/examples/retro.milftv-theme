@@ -1,0 +1,118 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Rétro",
+  "author": "MilfTV",
+  "radius": 0,
+  "dark": {
+    "background": "#0A0A08",
+    "surface": "#15140F",
+    "text": "#FFC65C",
+    "accent": "#FFB000"
+  },
+  "typography": {
+    "display": "Cascadia Mono, Consolas, monospace",
+    "text": "Cascadia Mono, Consolas, monospace",
+    "zoom": 95
+  },
+  "effects": {
+    "hover": "outline",
+    "shadows": false,
+    "motion": "off"
+  },
+  "nav": {
+    "position": "left",
+    "items": [
+      {
+        "key": "home",
+        "hidden": false
+      },
+      {
+        "key": "live",
+        "hidden": false
+      },
+      {
+        "key": "guide",
+        "hidden": false
+      },
+      {
+        "key": "movies",
+        "hidden": false
+      },
+      {
+        "key": "series",
+        "hidden": false
+      },
+      {
+        "key": "favorites",
+        "hidden": false
+      },
+      {
+        "key": "recordings",
+        "hidden": false
+      }
+    ]
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "greeting",
+        "line": 0,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "shortcuts",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 2,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "favchannels",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "card": "mini",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "card": "mini",
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "/* Écran de terminal : lignes fines, rien d'arrondi */\ncard, hero, tile, panel, badge { radius: 0; }\ncard { border-width: 1; border-color: alpha(accent, 40%); }\nbutton, primary-button, chip, input, search { radius: 0; }\ntitle, heading, hero-title { letter-spacing: 1; }\nsidebar { border-color: alpha(accent, 40%); }"
+}

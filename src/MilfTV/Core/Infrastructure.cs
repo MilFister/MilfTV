@@ -29,7 +29,7 @@ public static class AppPaths
 
     public static string DefaultRecordings => DevRoot is not null
         ? Path.Combine(DevRoot, "Recordings")
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "MilfTV");
+        : Platform.DefaultRecordingsFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "MilfTV");
 
     public static string Ensure(string dir)
     {
@@ -53,9 +53,17 @@ public static class PathSafety
             if (!uri.IsFile || uri.IsUnc || !string.IsNullOrEmpty(uri.Host)) return false;
             p = uri.LocalPath;
         }
+        // Android (pas de lettre de lecteur) : chemin absolu « /… » ; « //hôte » est déjà refusé plus haut.
+        if (!OperatingSystem.IsWindows()) return p.StartsWith('/');
         // Lettre de lecteur locale (C:\…) ; les lecteurs réseau mappés restent acceptés (choix de l'utilisateur).
         return p.Length >= 3 && char.IsAsciiLetter(p[0]) && p[1] == ':' && (p[2] == '\\' || p[2] == '/');
     }
+
+    /// <summary>Fichier d'un enregistrement (chemin lu dans la base, qui peut venir d'une sauvegarde partagée) : fichier
+    /// local avec une extension vidéo produite par MilfTV. Évite qu'une sauvegarde piégée fasse vérifier un partage réseau
+    /// ou supprimer un document (« Supprimer » efface le fichier de l'enregistrement).</summary>
+    public static bool IsRecordingFile(string? path) =>
+        IsLocalFile(path) && Path.GetExtension(path!.Trim()).ToLowerInvariant() is ".ts" or ".mkv" or ".mp4" or ".m2ts" or ".mts";
 }
 
 /// <summary>Adresses qu'on accepte d'ouvrir dans le moteur vidéo. Les playlists et portails sont des données non
@@ -103,6 +111,15 @@ public static class Log
     public static void Warn(string msg) => Write("WARN", msg);
     public static void Error(string msg, Exception? ex = null) => Write("ERR ", ex is null ? msg : $"{msg} : {ex}");
 
+    /// <summary>Message d'une exception suivi de ceux de ses causes (« … → … »), pour un journal qui dit pourquoi.</summary>
+    public static string Describe(Exception ex)
+    {
+        var parts = new List<string>();
+        for (var e = ex; e is not null && parts.Count < 6; e = e.InnerException)
+            if (parts.Count == 0 || parts[^1] != e.Message) parts.Add(e.Message);
+        return string.Join(" → ", parts);
+    }
+
     private static int _writes;
 
     // Identifiants qui peuvent apparaître dans une adresse (messages du moteur vidéo, erreurs réseau) :
@@ -145,12 +162,19 @@ public static class Log
 public static class Secret
 {
     private static readonly byte[] Entropy = "MilfTV.v1"u8.ToArray();
+    private static int _unreadable;
+
+    /// <summary>Au moins une valeur protégée (mot de passe d'une source…) n'a pas pu être déchiffrée : clé de chiffrement
+    /// de l'appareil perdue (données copiées d'un autre appareil, réinstallation). L'utilisateur doit les ressaisir.</summary>
+    public static bool HasUnreadable => Volatile.Read(ref _unreadable) > 0;
+
+    /// <summary>Première valeur illisible de la session (levé sur le fil qui l'a lue).</summary>
+    public static event Action? UnreadableFound;
 
     public static string? Protect(string? plain)
     {
         if (string.IsNullOrEmpty(plain)) return null;
-        var data = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
-        return Convert.ToBase64String(data);
+        return Convert.ToBase64String(ProtectBytes(Encoding.UTF8.GetBytes(plain), Entropy));
     }
 
     public static string? Unprotect(string? protectedText)
@@ -158,15 +182,22 @@ public static class Secret
         if (string.IsNullOrEmpty(protectedText)) return null;
         try
         {
-            var data = ProtectedData.Unprotect(Convert.FromBase64String(protectedText), Entropy, DataProtectionScope.CurrentUser);
-            return Encoding.UTF8.GetString(data);
+            return Encoding.UTF8.GetString(UnprotectBytes(Convert.FromBase64String(protectedText), Entropy));
         }
         catch (Exception ex)
         {
             Log.Warn("Impossible de déchiffrer une valeur protégée : " + ex.Message);
+            if (Interlocked.Increment(ref _unreadable) == 1) UnreadableFound?.Invoke();
             return null;
         }
     }
+
+    /// <summary>Chiffre pour ce compte et cet appareil : DPAPI sous Windows, magasin de clés du système sur Android.</summary>
+    public static byte[] ProtectBytes(byte[] data, byte[] entropy) =>
+        Platform.ProtectHandler is { } protect ? protect(data) : ProtectedData.Protect(data, entropy, DataProtectionScope.CurrentUser);
+
+    public static byte[] UnprotectBytes(byte[] data, byte[] entropy) =>
+        Platform.UnprotectHandler is { } unprotect ? unprotect(data) : ProtectedData.Unprotect(data, entropy, DataProtectionScope.CurrentUser);
 
     /// <summary>Empreinte d'un mot de passe de profil : PBKDF2-SHA256, sel aléatoire.</summary>
     public static string HashPassword(string password)
@@ -251,20 +282,29 @@ public static class Json
 /// <summary>Clients HTTP partagés.</summary>
 public static class Http
 {
-    public const string DefaultUserAgent = "MilfTV/1.0 (Windows)";
+    public static readonly string DefaultUserAgent = OperatingSystem.IsAndroid() ? "MilfTV/1.0 (Android)" : "MilfTV/1.0 (Windows)";
 
     /// <summary>Client strict (certificats vérifiés) : services tiers et, par défaut, les serveurs IPTV.</summary>
     public static HttpClient Web { get; } = Create(acceptAnyCertificate: false);
 
-    /// <summary>Client tolérant : réservé aux serveurs des sources où l'utilisateur a accepté un certificat non valide.
-    /// Sans cela, quelqu'un sur le même réseau (Wi-Fi public…) pourrait intercepter une connexion HTTPS.</summary>
-    private static HttpClient Lenient { get; } = Create(acceptAnyCertificate: true);
+    /// <summary>Clients tolérants, un par serveur : réservés aux serveurs des sources où l'utilisateur a accepté un
+    /// certificat non valide, et pour ce serveur seulement. Une redirection vers un autre serveur (CDN…) est contrôlée
+    /// normalement : un client unique qui acceptait tout laissait intercepter ces connexions-là aussi.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HttpClient> LenientByHost = new(StringComparer.OrdinalIgnoreCase);
+
+    private static HttpClient LenientFor(string? host) =>
+        string.IsNullOrEmpty(host) ? Web : LenientByHost.GetOrAdd(host, h => Create(acceptInvalidFor: h));
+
+    private static string? HostOf(string? url) =>
+        !string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var u) ? u.Host : null;
 
     /// <summary>Client pour une source : tolérant seulement si l'utilisateur l'a choisi pour elle.</summary>
-    public static HttpClient ForSource(SourceConfig? source) => For(source?.AllowInvalidCertificate == true);
+    public static HttpClient ForSource(SourceConfig? source) =>
+        source?.AllowInvalidCertificate == true ? LenientFor(HostOf(source.Url)) : Web;
 
-    /// <summary>Client strict, ou tolérant si l'utilisateur a accepté un certificat non valide pour ce serveur.</summary>
-    public static HttpClient For(bool allowInvalidCertificate) => allowInvalidCertificate ? Lenient : Web;
+    /// <summary>Client strict, ou tolérant pour le serveur de cette adresse si l'utilisateur y a accepté un certificat
+    /// non valide.</summary>
+    public static HttpClient For(bool allowInvalidCertificate, string url) => allowInvalidCertificate ? LenientFor(HostOf(url)) : Web;
 
     /// <summary>Client pour une adresse : tolérant seulement si elle vise le serveur (ou le guide TV) d'une source
     /// pour laquelle l'utilisateur a accepté un certificat non valide.</summary>
@@ -276,7 +316,7 @@ public static class Http
             foreach (var s in Data.SettingsStore.Current.Sources.ToArray())
             {
                 if (!s.AllowInvalidCertificate) continue;
-                if (SameHost(s.Url, u.Host) || SameHost(s.EpgUrl, u.Host)) return Lenient;
+                if (SameHost(s.Url, u.Host) || SameHost(s.EpgUrl, u.Host)) return LenientFor(u.Host);
             }
         }
         catch { /* liste modifiée pendant la lecture : client strict */ }
@@ -296,7 +336,7 @@ public static class Http
         return false;
     }
 
-    private static HttpClient Create(bool acceptAnyCertificate)
+    private static HttpClient Create(bool acceptAnyCertificate = false, string? acceptInvalidFor = null)
     {
         var handler = new SocketsHttpHandler
         {
@@ -308,8 +348,14 @@ public static class Http
             MaxAutomaticRedirections = 8,
             UseCookies = false,
         };
-        if (acceptAnyCertificate)
-            handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        // Certificat non valide accepté sur choix explicite ; sinon contrôle normal, où une chaîne incomplète (serveur qui
+        // n'envoie pas le certificat intermédiaire) est complétée comme sous Windows : sans cela, Android la refuse.
+        handler.SslOptions.RemoteCertificateValidationCallback = acceptAnyCertificate
+            ? (_, _, _, _) => true
+            : acceptInvalidFor is not null
+                ? (sender, cert, _, errors) => TlsChains.Validate(cert, errors)
+                    || string.Equals((sender as System.Net.Security.SslStream)?.TargetHostName, acceptInvalidFor, StringComparison.OrdinalIgnoreCase)
+                : (_, cert, _, errors) => TlsChains.Validate(cert, errors);
         var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(DefaultUserAgent);
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("*/*"));
@@ -340,6 +386,25 @@ public static class Http
         return await reader.ReadToEndAsync(cts.Token).ConfigureAwait(false);
     }
 
+    /// <summary>Contenu d'une réponse lu dans la limite donnée (texte UTF-8).</summary>
+    public static async Task<string> ReadStringAsync(HttpContent content, long maxBytes, CancellationToken ct)
+    {
+        await using var stream = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        using var limited = new LimitedStream(stream, maxBytes);
+        using var reader = new StreamReader(limited, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return await reader.ReadToEndAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Contenu d'une réponse lu dans la limite donnée (octets).</summary>
+    public static async Task<byte[]> ReadBytesAsync(HttpContent content, long maxBytes, CancellationToken ct)
+    {
+        await using var stream = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        return await LimitedStream.ReadAllAsync(stream, maxBytes, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Petit document (description d'appareil, playlist HLS, liste WebDAV) : 8 Mo au plus.</summary>
+    public const long MaxSmallDocumentBytes = 8L * 1024 * 1024;
+
     /// <summary>Taille maximale d'une playlist ou d'une réponse JSON (les plus gros catalogues font quelques dizaines
     /// de Mo) : au-delà, un serveur malveillant ou défaillant ne doit pas pouvoir saturer la mémoire.</summary>
     public const long MaxDocumentBytes = 256L * 1024 * 1024;
@@ -362,6 +427,15 @@ public static class Http
 public sealed class LimitedStream(Stream inner, long maxBytes) : Stream
 {
     private long _read;
+
+    /// <summary>Lit tout le flux dans la limite donnée.</summary>
+    public static async Task<byte[]> ReadAllAsync(Stream stream, long maxBytes, CancellationToken ct)
+    {
+        using var limited = new LimitedStream(stream, maxBytes);
+        using var ms = new MemoryStream();
+        await limited.CopyToAsync(ms, ct).ConfigureAwait(false);
+        return ms.ToArray();
+    }
 
     public override bool CanRead => true;
     public override bool CanSeek => false;

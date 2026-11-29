@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:MilfTV.Localization"
+             xmlns:vm="using:MilfTV.ViewModels"
+             x:Class="MilfTV.Views.RemoteConfigDialogView"
+             x:DataType="vm:RemoteConfigDialogViewModel">
+  <UserControl.Styles>
+    <!-- Disposition posée par style (et non dans les éléments) pour que l'écran étroit puisse la changer. -->
+    <Style Selector="ComboBox#KindBox">
+      <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="Grid#LocationBox">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="TextBlock#LocationHintText">
+      <Setter Property="Grid.Row" Value="1" />
+    </Style>
+    <!-- Écran étroit : type de stockage, puis adresse, puis indication, l'un sous l'autre. -->
+    <Style Selector=":is(Control).compact ComboBox#KindBox">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid#LocationBox">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector=":is(Control).compact TextBlock#LocationHintText">
+      <Setter Property="Grid.Row" Value="2" />
+    </Style>
+    <Style Selector=":is(Control).compact ComboBox#PolicyBox">
+      <Setter Property="MaxWidth" Value="180" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="card" Width="620" Padding="26" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 24 60 0 #66000000">
+    <StackPanel Spacing="14">
+      <TextBlock Classes="h2" Text="{Binding DialogTitle}" />
+      <TextBlock Classes="muted" FontSize="13" LineHeight="19" TextWrapping="Wrap" Text="{l:Tr Remote.CreateIntro}" IsVisible="{Binding IsCreate}" />
+      <TextBlock Classes="muted" FontSize="13" LineHeight="19" TextWrapping="Wrap" Text="{l:Tr Remote.JoinIntro}" IsVisible="{Binding IsJoin}" />
+
+      <!-- Emplacement -->
+      <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto">
+        <ComboBox x:Name="KindBox" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" HorizontalAlignment="Stretch" />
+        <Grid x:Name="LocationBox" ColumnDefinitions="*,Auto">
+          <TextBox Text="{Binding Location}" Watermark="{Binding LocationWatermark}" />
+          <Button Grid.Column="1" x:Name="BrowseButton" Classes="soft" Margin="8,0,0,0" Content="{l:Tr Remote.Browse}" IsVisible="{Binding IsFolder}" />
+        </Grid>
+        <TextBlock x:Name="LocationHintText" Grid.ColumnSpan="2" Classes="caption" TextWrapping="Wrap" Margin="0,6,0,0" Text="{Binding LocationHint}" />
+      </Grid>
+      <Grid Classes="pair" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" IsVisible="{Binding NeedsCredentials}">
+        <TextBox Text="{Binding UserName}" Watermark="{l:Tr Remote.StorageUser}" />
+        <TextBox Text="{Binding StoragePassword}" PasswordChar="●" Watermark="{Binding StoragePasswordWatermark}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsSftp}">
+        <TextBox Text="{Binding PrivateKeyPath}" Watermark="{l:Tr Remote.PrivateKey}" />
+        <Button Grid.Column="1" x:Name="KeyBrowseButton" Classes="soft" Margin="8,0,0,0" Content="{l:Tr Remote.Browse}" />
+      </Grid>
+      <CheckBox IsChecked="{Binding AllowInvalidCertificate}" IsVisible="{Binding NeedsCertificateOption}" Content="{l:Tr Remote.AllowInvalidCert}" />
+
+      <!-- Configuration : nom, mot de passe, fréquence -->
+      <Border Classes="sep" />
+      <TextBox Text="{Binding ConfigName}" Watermark="{l:Tr Remote.Name}" IsVisible="{Binding IsCreate}" />
+      <Grid Classes="pair" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+        <TextBox Text="{Binding Password}" PasswordChar="●" Watermark="{l:Tr Remote.Password}" />
+        <TextBox Text="{Binding PasswordConfirm}" PasswordChar="●" Watermark="{l:Tr Remote.PasswordConfirm}" IsVisible="{Binding IsCreate}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsCreate}">
+        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+          <TextBlock Text="{l:Tr Remote.Policy}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Remote.PolicyHint}" />
+        </StackPanel>
+        <ComboBox x:Name="PolicyBox" Grid.Column="1" Width="240" ItemsSource="{Binding PolicyChoices}" SelectedItem="{Binding SelectedPolicy}" VerticalAlignment="Center" />
+      </Grid>
+      <Border CornerRadius="10" Padding="14,10" Background="{DynamicResource Surface}">
+        <StackPanel Spacing="4">
+          <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Warning}" Text="{l:Tr Remote.LostPasswordWarning}" IsVisible="{Binding IsCreate}" />
+          <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Warning}" Text="{l:Tr Remote.JoinWarning}" IsVisible="{Binding IsJoin}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Résultat -->
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsBusy}">
+        <Arc Classes="spinner small" />
+        <TextBlock Classes="muted" VerticalAlignment="Center" Text="{l:Tr Remote.Working}" />
+      </StackPanel>
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding Info}" Foreground="{DynamicResource Success}" TextWrapping="Wrap"
+                 IsVisible="{Binding Info, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <Button Classes="soft" HorizontalAlignment="Left" Content="{l:Tr Remote.JoinInstead}" Command="{Binding SwitchToJoinCommand}" IsVisible="{Binding OfferJoin}" />
+
+      <!-- Boutons : à droite, sur plusieurs lignes si la largeur manque (téléphone). -->
+      <WrapPanel ItemsAlignment="End" ItemSpacing="10" LineSpacing="10" Margin="0,6,0,0">
+        <Button Classes="flat" Content="{l:Tr Remote.Test}" Command="{Binding TestCommand}" IsEnabled="{Binding CanConfirm}" />
+        <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelCommand}" />
+        <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsEnabled="{Binding CanConfirm}" IsDefault="True" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

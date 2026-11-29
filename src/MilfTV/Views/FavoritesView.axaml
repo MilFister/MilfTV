@@ -7,6 +7,37 @@
              xmlns:v="using:MilfTV.Views"
              x:Class="MilfTV.Views.FavoritesView"
              x:DataType="vm:FavoritesViewModel">
+  <UserControl.Resources>
+    <!-- Menus contextuels des éléments : créés à la première ouverture (Controls/MenuOnDemand.cs). -->
+    <Template x:Key="FavMenu1">
+      <ContextMenu x:DataType="core:CatalogItem">
+                  <MenuItem Header="{l:Tr MyList.Remove}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveCommand}" CommandParameter="{Binding}" />
+                  <MenuItem Header="{l:Tr MyList.MarkWatched}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
+                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Movie}" />
+                  <MenuItem Header="{l:Tr Vod.MarkSeriesWatchedMenu}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
+                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Series}" />
+      </ContextMenu>
+    </Template>
+    <Template x:Key="FavMenu2">
+      <ContextMenu x:DataType="core:CatalogItem">
+                  <MenuItem Header="{l:Tr MyList.MarkWatched}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
+                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Movie}" />
+                  <MenuItem Header="{l:Tr Vod.MarkSeriesWatchedMenu}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
+                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Series}" />
+                  <MenuItem Header="{l:Tr MyList.RemoveHistory}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveFromHistoryCommand}" CommandParameter="{Binding}" />
+      </ContextMenu>
+    </Template>
+    <Template x:Key="FavMenu3">
+      <ContextMenu x:DataType="core:CatalogItem">
+                  <MenuItem Header="{l:Tr MyList.RemoveHistory}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveFromHistoryCommand}" CommandParameter="{Binding}" />
+      </ContextMenu>
+    </Template>
+    <Template x:Key="FavMenu4">
+      <ContextMenu x:DataType="core:LiveChannel">
+                    <MenuItem Header="{l:Tr Ui.RetirerDesFavoris}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveCommand}" CommandParameter="{Binding}" />
+      </ContextMenu>
+    </Template>
+  </UserControl.Resources>
   <ScrollViewer x:Name="MainScroll">
     <StackPanel Margin="28,4,28,32" Spacing="22">
       <StackPanel Spacing="2">
@@ -37,16 +68,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="core:CatalogItem">
-            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-              <Button.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="{l:Tr MyList.Remove}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveCommand}" CommandParameter="{Binding}" />
-                  <MenuItem Header="{l:Tr MyList.MarkWatched}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
-                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Movie}" />
-                  <MenuItem Header="{l:Tr Vod.MarkSeriesWatchedMenu}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
-                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Series}" />
-                </ContextMenu>
-              </Button.ContextMenu>
+            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}" ctl:MenuOnDemand.Template="{StaticResource FavMenu1}">
               <v:PosterCard />
             </Button>
           </DataTemplate>
@@ -60,16 +82,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="core:CatalogItem">
-            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-              <Button.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="{l:Tr MyList.MarkWatched}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
-                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Movie}" />
-                  <MenuItem Header="{l:Tr Vod.MarkSeriesWatchedMenu}" Command="{ReflectionBinding $parent[UserControl].DataContext.MarkWatchedCommand}" CommandParameter="{Binding}"
-                            IsVisible="{Binding Kind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Series}" />
-                  <MenuItem Header="{l:Tr MyList.RemoveHistory}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveFromHistoryCommand}" CommandParameter="{Binding}" />
-                </ContextMenu>
-              </Button.ContextMenu>
+            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}" ctl:MenuOnDemand.Template="{StaticResource FavMenu2}">
               <v:PosterCard />
             </Button>
           </DataTemplate>
@@ -83,12 +96,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="core:CatalogItem">
-            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}">
-              <Button.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="{l:Tr MyList.RemoveHistory}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveFromHistoryCommand}" CommandParameter="{Binding}" />
-                </ContextMenu>
-              </Button.ContextMenu>
+            <Button Classes="cardButton" Width="164" Command="{ReflectionBinding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}" ctl:MenuOnDemand.Template="{StaticResource FavMenu3}">
               <v:PosterCard />
             </Button>
           </DataTemplate>
@@ -104,12 +112,7 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="core:LiveChannel">
-              <Button Classes="cardButton" Width="220" Command="{ReflectionBinding $parent[UserControl].DataContext.PlayChannelCommand}" CommandParameter="{Binding}">
-                <Button.ContextMenu>
-                  <ContextMenu>
-                    <MenuItem Header="{l:Tr Ui.RetirerDesFavoris}" Command="{ReflectionBinding $parent[UserControl].DataContext.RemoveCommand}" CommandParameter="{Binding}" />
-                  </ContextMenu>
-                </Button.ContextMenu>
+              <Button Classes="cardButton" Width="220" Command="{ReflectionBinding $parent[UserControl].DataContext.PlayChannelCommand}" CommandParameter="{Binding}" ctl:MenuOnDemand.Template="{StaticResource FavMenu4}">
                 <v:ChannelTile />
               </Button>
             </DataTemplate>

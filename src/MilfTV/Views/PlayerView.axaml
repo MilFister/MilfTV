@@ -168,10 +168,16 @@
           </TextBlock>
         </StackPanel>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button Classes="osd" Command="{Binding ZapPreviousCommand}" ToolTip.Tip="{l:Tr Player.PreviousChannel}" IsVisible="{Binding HasPreviousChannel}">
+            <TextBlock Classes="icon" Text="&#xE777;" />
+          </Button>
           <Button Classes="osd" Command="{Binding ToggleFavoriteCommand}" ToolTip.Tip="{l:Tr Ui.Favori}" IsVisible="{Binding IsLive}">
             <TextBlock Classes="icon" Text="{Binding CurrentChannel.IsFavorite, Converter={x:Static ctl:Conv.HeartGlyph}, FallbackValue=&#xEB51;}" />
           </Button>
-          <Button Classes="osd" Command="{Binding EnterMiniCommand}" ToolTip.Tip="{l:Tr Player.MiniPlayer}">
+          <Button Classes="osd" Command="{Binding CastCommand}" IsVisible="{Binding CanCast}" ToolTip.Tip="{l:Tr Cast.Button}">
+            <TextBlock Classes="icon" Text="&#xEC15;" />
+          </Button>
+          <Button Classes="osd desktopOnly" Command="{Binding EnterMiniCommand}" ToolTip.Tip="{l:Tr Player.MiniPlayer}">
             <TextBlock Classes="icon" Text="&#xEE49;" />
           </Button>
           <Button Classes="osd" Command="{Binding CloseCommand}" ToolTip.Tip="{l:Tr Player.StopPlayback}">
@@ -258,7 +264,7 @@
             <Button Classes="osd" Command="{Binding ToggleSidePanelCommand}" ToolTip.Tip="{l:Tr Ui.Episodes}" IsVisible="{Binding HasEpisodes}">
               <TextBlock Classes="icon" Text="&#xE8FD;" />
             </Button>
-            <Button Classes="osd" x:Name="FullscreenButton" ToolTip.Tip="{l:Tr Ui.PleinEcranF}">
+            <Button Classes="osd desktopOnly" x:Name="FullscreenButton" ToolTip.Tip="{l:Tr Ui.PleinEcranF}">
               <TextBlock Classes="icon" x:Name="FullscreenGlyph" Text="&#xE740;" />
             </Button>
           </StackPanel>

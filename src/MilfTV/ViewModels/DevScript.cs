@@ -42,7 +42,10 @@ public static class DevScript
         Log.Info("DevScript : " + script);
         foreach (var raw in script.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
-            var parts = raw.Split('=', 2);
+            // « t: » devant une commande : durée jusqu'à l'image suivante journalisée (fluidité).
+            var timed = raw.TrimStart().StartsWith("t:");
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var parts = (timed ? raw.TrimStart()[2..] : raw).Split('=', 2);
             var cmd = parts[0].Trim();
             var arg = parts.Length > 1 ? parts[1].Trim() : "";
             try
@@ -103,6 +106,20 @@ public static class DevScript
                             if (hinput is null || hdev is null) break;
                             hinput((Avalonia.Input.Raw.RawInputEventArgs)hctor.Invoke(new object[] { hdev, (ulong)Environment.TickCount64, hwin,
                                 Avalonia.Input.Raw.RawPointerEventType.Move, hpt, Avalonia.Input.RawInputModifiers.None }));
+                            // Glisser : hover=x,y,down puis hover=x,y,drag (bouton tenu) puis hover=x,y,up.
+                            var hkind = hxy.Length > 2 ? hxy[2] : "";
+                            if (hkind is "down" or "drag" or "up")
+                            {
+                                var (htype, hmods) = hkind switch
+                                {
+                                    "down" => (Avalonia.Input.Raw.RawPointerEventType.LeftButtonDown, Avalonia.Input.RawInputModifiers.LeftMouseButton),
+                                    "drag" => (Avalonia.Input.Raw.RawPointerEventType.Move, Avalonia.Input.RawInputModifiers.LeftMouseButton),
+                                    _ => (Avalonia.Input.Raw.RawPointerEventType.LeftButtonUp, Avalonia.Input.RawInputModifiers.None),
+                                };
+                                hinput((Avalonia.Input.Raw.RawInputEventArgs)hctor.Invoke(new object[] { hdev, (ulong)Environment.TickCount64, hwin, htype, hpt, hmods }));
+                                await Task.Delay(60);
+                                break;
+                            }
                             if (hxy.Length > 2 && hxy[2] == "click")
                                 foreach (var (btn, mods) in new[] { (Avalonia.Input.Raw.RawPointerEventType.LeftButtonDown, Avalonia.Input.RawInputModifiers.LeftMouseButton),
                                                                    (Avalonia.Input.Raw.RawPointerEventType.LeftButtonUp, Avalonia.Input.RawInputModifiers.None) })
@@ -133,11 +150,18 @@ public static class DevScript
                     case "settingsfilter": if (main.CurrentPage is SettingsViewModel sf) sf.NavFilter = arg; break;
                     case "scroll":
                         var mw2 = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-                        var sv = mw2 is null ? null : Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(mw2).OfType<Avalonia.Controls.ScrollViewer>().FirstOrDefault(s => s.Name == "MainScroll" && s.IsEffectivelyVisible);
+                        var sv = mw2 is null ? null : Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(mw2).OfType<Avalonia.Controls.ScrollViewer>().FirstOrDefault(s => (s.Name == "MainScroll" || s.Name == "ContentScroll") && s.IsEffectivelyVisible);
                         if (sv is not null) sv.Offset = new Avalonia.Vector(0, double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture));
                         break;
                     case "addlist": main.Lib.ToggleFavorite(c.Movies[int.Parse(arg)]); break;
                     case "record": main.Player.ToggleRecordCommand.Execute(null); break;
+#if DEVTOOLS
+                    case "hlsrecord":
+                        // hlsrecord=adresse|fichier.ts|qualité|secondes : enregistreur HLS d'Android (attendu jusqu'à la fin).
+                        var hlsArgs = arg.Split('|');
+                        await Recording.RecordingService.DevRecordHlsAsync(hlsArgs[0], hlsArgs[1], hlsArgs.Length > 2 ? hlsArgs[2] : null, hlsArgs.Length > 3 ? int.Parse(hlsArgs[3]) : 20);
+                        break;
+#endif
                     case "schedrec":
                         var rc = c.Channels[int.Parse(arg)];
                         main.Recorder.Schedule(rc, "Test programmé", DateTimeOffset.Now.AddMinutes(Data.SettingsStore.Current.RecordingMarginBeforeMin), DateTimeOffset.Now.AddSeconds(25).AddMinutes(-Data.SettingsStore.Current.RecordingMarginAfterMin));
@@ -145,7 +169,16 @@ public static class DevScript
                     case "pin": _ = main.RequestPinAsync(); break;
                     case "digit": (main.Dialog as PinDialogViewModel)?.Digit(arg); break;
                     case "activity": main.Player.NotifyActivity(); break;
+                    case "hidedelay": Data.SettingsStore.Current.PlayerControlsHideDelay = double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "logcontrols":
+                        Log.Info($"DevScript commandes visibles={main.Player.ControlsVisible} survol={main.Player.PointerOverControls} pause={main.Player.IsPaused} chargement={main.Player.IsLoading} plein écran={main.IsFullscreen}");
+                        break;
                     case "close": main.Player.Close(); break;
+                    case "zapprev": main.Player.ZapPreviousCommand.Execute(null); break;
+                    case "chdigit": main.Player.EnterChannelDigit(int.Parse(arg)); break;
+                    case "logzap":
+                        Log.Info($"DevScript zap : chaîne={main.Player.CurrentChannel?.Number} {main.Player.CurrentChannel?.Name} précédente={main.Player.PreviousChannel?.Name} bouton={main.Player.HasPreviousChannel} osd={main.Player.OsdMessage}");
+                        break;
                     case "addsource": main.AddSource(arg); break;
                     case "advanced": if (main.Dialog is SourceEditorViewModel sev) sev.ShowAdvanced = true; break;
                     case "dialogclose": main.CloseDialog(); break;
@@ -353,6 +386,7 @@ public static class DevScript
                     case "lognext":
                         Log.Info($"DevScript suivant : épisode={main.Player.CurrentEpisode?.Code} suivant={main.Player.NextEpisode?.Code} décompte={main.Player.NextEpisodeCountdown} texte={main.Player.NextEpisodeText} position={main.Player.Engine.TimePos:0}/{main.Player.Engine.Duration:0} ouvert={main.Player.IsOpen}");
                         break;
+                    case "themefade": Views.MainWindow.ThemeFadeMs = int.Parse(arg); break;
                     case "markseason": if (main.CurrentPage is SeriesDetailViewModel msd) msd.ToggleSeasonWatchedCommand.Execute(null); break;
                     case "markseries": if (main.CurrentPage is SeriesDetailViewModel msr) msr.ToggleSeriesWatchedCommand.Execute(null); break;
                     case "season": if (main.CurrentPage is SeriesDetailViewModel sse) sse.SelectedSeason = sse.Seasons[int.Parse(arg)]; break;
@@ -554,12 +588,365 @@ public static class DevScript
                             var rsv = rail.Children.OfType<Avalonia.Controls.ScrollViewer>().First();
                             var arrows = rail.Children.OfType<Avalonia.Controls.Button>().Select(b => (b.IsHitTestVisible ? "visible" : "cachée") + $"({b.Opacity:0.##}@{b.Bounds})");
                             var bar = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rsv).OfType<Avalonia.Controls.Primitives.ScrollBar>().FirstOrDefault(b => b.Orientation == Avalonia.Layout.Orientation.Horizontal);
-                            Log.Info($"DevScript rangée à {Avalonia.VisualExtensions.TranslatePoint(rail, default, rw)} taille={rail.Bounds.Size} décalage={rsv.Offset.X:0} sur {Math.Max(0, rsv.Extent.Width - rsv.Viewport.Width):0} survol={rail.IsPointerOver} flèches={string.Join("/", arrows)} ascenseur={bar?.Bounds.Height:0.#}px déployé={bar?.IsExpanded}");
+                            Log.Info($"DevScript rangée à {Avalonia.VisualExtensions.TranslatePoint(rail, default, rw)} taille={rail.Bounds.Size} décalage={rsv.Offset.X:0} sur {Math.Max(0, rsv.Extent.Width - rsv.Viewport.Width):0} survol={rail.IsPointerOver} flèches={string.Join("/", arrows)} ascenseur={bar?.Bounds.Height:0.#}px déployé={bar?.IsExpanded} vignettes créées={Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rsv).OfType<Views.PosterCard>().Count()}");
+                            if (arg == "scroll") rsv.Offset = new Avalonia.Vector(rsv.Offset.X + 1500, 0);
                         }
+                        break;
+                    // Thèmes : choix (paramètres ouverts), éditeur, import / export de fichiers.
+                    case "themeset": if (main.CurrentPage is SettingsViewModel tsv) tsv.ColorTheme = Theming.ThemeService.Find(arg); break;
+                    case "themecreate": if (main.CurrentPage is SettingsViewModel tcv) tcv.CreateThemeCommand.Execute(null); break;
+                    case "themeedit":
+                        if (main.CurrentPage is SettingsViewModel tev && tev.CustomThemes.FirstOrDefault(t => t.Name == arg) is { } tec) tev.EditThemeCommand.Execute(tec);
+                        break;
+                    case "themeed":
+                        // Atelier de thème : name:, author:, target:, hex:, hue:, radius:, dark:, light:, edit:, tab:, font:, textfont:, zoom:,
+                        // bg:, bgc:c1,c2[,c3], angle:, hover:, motion:, shadows:, nav:, navhide:key, navlabel:key=Nom, navup:key, css:texte (\n = retour à la ligne), homereset:
+                        if (main.CurrentPage is ThemeStudioViewModel ted)
+                        {
+                            var tkv = arg.Split(':', 2);
+                            var tv = tkv.Length > 1 ? tkv[1] : "";
+                            double D(string v) => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+                            switch (tkv[0])
+                            {
+                                case "name": ted.Name = tv; break;
+                                case "author": ted.Author = tv; break;
+                                case "target": ted.Target = tv; break;
+                                case "hex": ted.Hex = tv; break;
+                                case "hue": ted.Hue = D(tv); break;
+                                case "radius": ted.Radius = D(tv); break;
+                                case "dark": ted.HasDark = tv == "1"; break;
+                                case "light": ted.HasLight = tv == "1"; break;
+                                case "edit": ted.EditVariantCommand.Execute(tv); break;
+                                case "tab": ted.Section = tv; break;
+                                case "font": ted.DisplayFont = ted.Fonts.FirstOrDefault(f => f.Name.Equals(tv, StringComparison.OrdinalIgnoreCase)) ?? ted.Fonts[0]; break;
+                                case "textfont": ted.TextFont = ted.Fonts.FirstOrDefault(f => f.Name.Equals(tv, StringComparison.OrdinalIgnoreCase)) ?? ted.Fonts[0]; break;
+                                case "zoom": ted.Zoom = D(tv); break;
+                                case "bg": ted.BgKind = tv; break;
+                                case "bgc":
+                                    var bgc = tv.Split(',');
+                                    ted.BgColor1 = bgc[0]; ted.BgColor2 = bgc.ElementAtOrDefault(1) ?? ""; ted.BgColor3 = bgc.ElementAtOrDefault(2) ?? "";
+                                    break;
+                                case "angle": ted.BgAngle = D(tv); break;
+                                case "bgimage": using (var bgs = File.OpenRead(tv)) ted.SetBackgroundImage(bgs); break;
+                                case "dim": ted.BgDim = D(tv); break;
+                                case "blur": ted.BgBlur = D(tv); break;
+                                case "hover": ted.EffHover = tv; break;
+                                case "motion": ted.EffMotion = tv; break;
+                                case "shadows": ted.EffShadows = tv; break;
+                                case "nav": ted.NavPosition = tv; break;
+                                case "navhide": if (ted.NavEntries.FirstOrDefault(n => n.Key == tv) is { } nh) nh.Visible = false; break;
+                                case "navlabel":
+                                    var nl = tv.Split('=', 2);
+                                    if (ted.NavEntries.FirstOrDefault(n => n.Key == nl[0]) is { } nle) nle.Label = nl[1];
+                                    break;
+                                case "navup": if (ted.NavEntries.FirstOrDefault(n => n.Key == tv) is { } nu) ted.MoveNavUpCommand.Execute(nu); break;
+                                case "css": ted.Css = tv.Replace("\\n", "\n"); break;
+                                case "homereset": ted.ResetHomeCommand.Execute(null); break;
+                            }
+                        }
+                        break;
+                    case "themesave": if (main.CurrentPage is ThemeStudioViewModel tsave) tsave.SaveCommand.Execute(null); break;
+                    case "themecancel": if (main.CurrentPage is ThemeStudioViewModel tcancel) tcancel.CancelCommand.Execute(null); break;
+                    case "themeimport": if (main.CurrentPage is SettingsViewModel tiv) tiv.ImportTheme(File.ReadAllText(arg)); break;
+                    case "themeexport":
+                        var tex = arg.Split(',', 2);
+                        if (Theming.ThemeService.Custom.FirstOrDefault(t => t.Name == tex[0]) is { } texp) File.WriteAllText(tex[1], texp.Definition.ToFileJson());
+                        break;
+                    case "themeexportstyles":
+                        // Styles intégrés exportés en fichiers d'exemple (dossier themes/ du dépôt).
+                        Directory.CreateDirectory(arg);
+                        foreach (var st in Theming.ThemeService.Styles)
+                        {
+                            var copy = st.Definition.Clone();
+                            copy.Name = st.Name;
+                            File.WriteAllText(Path.Combine(arg, st.Definition.Name + Theming.ThemeDefinition.Extension), copy.ToFileJson());
+                        }
+                        break;
+                    case "logtheme":
+                        var lt = Theming.ThemeService.Current;
+                        Log.Info($"DevScript thème : {lt.Id} « {lt.Name} » sombre={Theming.ThemeService.IsDark} arrondi={lt.Radius} perso=[{string.Join(", ", Theming.ThemeService.Custom.Select(t => t.Name))}] réglage={Data.SettingsStore.Current.ColorTheme} dialogue={main.Dialog?.GetType().Name}"
+                                 + (main.CurrentPage is ThemeStudioViewModel tl ? $" atelier : {tl.Name} onglet={tl.Section} cible={tl.Target} hex={tl.Hex} sombre={tl.HasDark}/{tl.HasLight} {tl.ContrastText} css={tl.CssStatus} [{string.Join(" | ", tl.CssIssues)}]" : "")
+                                 + $" menu={Theming.ThemeService.Nav?.Position ?? "-"} zoom={Theming.ThemeService.Zoom} fond={Theming.ThemeService.Backdrop?.GetType().Name ?? "-"}");
+                        break;
+                    // Accueil en blocs : édition, déplacement (type,ligne,index,new), largeur (type,colonnes), ajout, retrait, réglages.
+                    case "homeedit": if (main.CurrentPage is HomeViewModel he) he.StartEditCommand.Execute(null); break;
+                    case "homesave": if (main.CurrentPage is HomeViewModel hs) hs.SaveEditCommand.Execute(null); break;
+                    case "homecancel": if (main.CurrentPage is HomeViewModel hc) hc.CancelEditCommand.Execute(null); break;
+                    case "homereset": if (main.CurrentPage is HomeViewModel hr) hr.ResetLayoutCommand.Execute(null); break;
+                    case "homeadd": if (main.CurrentPage is HomeViewModel ha) ha.AddBlockCommand.Execute(arg); break;
+                    case "homeremove":
+                        if (main.CurrentPage is HomeViewModel hrm && hrm.Blocks.FirstOrDefault(b => b.Type == arg) is { } hrb) hrm.RemoveBlockCommand.Execute(hrb);
+                        break;
+                    case "homemove":
+                        var hmv = arg.Split(',');
+                        if (main.CurrentPage is HomeViewModel hm && hm.Blocks.FirstOrDefault(b => b.Type == hmv[0]) is { } hmb)
+                            hm.MoveBlock(hmb.Block, int.Parse(hmv[1]), int.Parse(hmv[2]), hmv.Length > 3 && hmv[3] == "new");
+                        break;
+                    case "homespan":
+                        var hsp = arg.Split(',');
+                        if (main.CurrentPage is HomeViewModel hsz && hsz.Blocks.FirstOrDefault(b => b.Type == hsp[0]) is { } hsb)
+                            hsz.ResizeBlock(hsb.Block, int.Parse(hsp[1]));
+                        break;
+                    case "homeoptions":
+                        if (main.CurrentPage is HomeViewModel ho && ho.Blocks.FirstOrDefault(b => b.Type == arg) is { } hob) ho.OpenBlockOptionsCommand.Execute(hob);
+                        break;
+                    case "blockopt":
+                        // Réglages du bloc ouvert : card:wide, arrange:grid, size:l, max:12, title:Texte, showtitle:0
+                        if (main.Dialog is HomeBlockOptionsViewModel bo)
+                        {
+                            var bkv = arg.Split(':', 2);
+                            switch (bkv[0])
+                            {
+                                case "card": bo.SetCardCommand.Execute(bkv[1]); break;
+                                case "arrange": bo.SetArrangeCommand.Execute(bkv[1]); break;
+                                case "size": bo.SetSizeCommand.Execute(bkv[1]); break;
+                                case "max": bo.Max = int.Parse(bkv[1]); break;
+                                case "title": bo.CustomTitle = bkv[1]; break;
+                                case "showtitle": bo.ShowTitle = bkv[1] != "0"; break;
+                                case "save": bo.SaveCommand.Execute(null); break;
+                            }
+                        }
+                        break;
+                    case "fakewatch":
+                        // Reprise simulée d'un épisode : série,saison,épisode,pourcentage (100 = vu).
+                        var fw = arg.Split(',');
+                        var fws = c.Series[int.Parse(fw[0])];
+                        main.OpenDetails(fws);
+                        for (var k = 0; k < 80 && (main.CurrentPage as SeriesDetailViewModel)?.HasSeasons != true; k++) await Task.Delay(100);
+                        if (main.CurrentPage is SeriesDetailViewModel fwd && fwd.Seasons.ElementAtOrDefault(int.Parse(fw[1])) is { } fwsea
+                            && fwsea.Episodes.ElementAtOrDefault(int.Parse(fw[2])) is { } fwe)
+                        {
+                            var pct = int.Parse(fw[3]);
+                            var dur = fwe.DurationSecs is > 0 ? fwe.DurationSecs.Value : 2700;
+                            main.Lib.SaveWatch(new Data.WatchEntry
+                            {
+                                Key = fwe.Key, Kind = ContentKind.Episode, ItemId = fwe.Id, ParentId = fws.Id, Title = TextNorm.StripPrefix(fws.Name),
+                                Subtitle = string.IsNullOrWhiteSpace(fwe.Title) ? fwe.Code : $"{fwe.Code} · {fwe.Title}",
+                                ImageUrl = fwe.ImageUrl ?? fws.ImageUrl, Position = dur * pct / 100.0, Duration = dur, Watched = pct >= 100,
+                            });
+                            main.OnWatchChanged();
+                        }
+                        main.GoBack();
+                        break;
+                    case "checkstyles":
+                        // Feuille de style de chaque style intégré : appliquée en aperçu, remarques journalisées.
+                        foreach (var cs in Theming.ThemeService.Styles)
+                            foreach (var csDark in new[] { true, false }.Where(d => d ? cs.HasDark : cs.HasLight))
+                            {
+                                Theming.ThemeService.Preview(cs, csDark);
+                                Log.Info($"DevScript style {cs.Definition.Name} {(csDark ? "sombre" : "clair")} : {Theming.ThemeService.StyleIssues.Count} remarque(s) "
+                                         + string.Join(" | ", Theming.ThemeService.StyleIssues.Select(i => $"l.{i.Line} {i.Message}"))
+                                         + $" menu={Theming.ThemeService.Nav?.Position ?? "-"} fond={Theming.ThemeService.Backdrop?.GetType().Name ?? "-"} blocs={Theming.ThemeService.Home?.Blocks.Count ?? 0}");
+                            }
+                        Theming.ThemeService.Apply(Theming.ThemeService.CurrentMode, Data.SettingsStore.Current.ColorTheme);
+                        break;
+                    case "logtopbar":
+                        var tbw = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                        if (tbw is not null && Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.DockPanel>(tbw, "TopBar") is { } tbg)
+                            Log.Info($"DevScript barre : largeur={tbg.Bounds.Width} "
+                                     + $"enfants=[{string.Join(", ", tbg.Children.Select(ch => $"{ch.GetType().Name}:{ch.Bounds} désiré={ch.DesiredSize}"))}]");
+                        break;
+                    // ── Mesures de fluidité ──
+                    case "perf": Perf.Enabled = arg != "0"; break;
+                    case "rightclick":
+                        // Clic droit simulé (menu contextuel) à x,y.
+                        {
+                            var rc2 = arg.Split(',');
+                            double rx = double.Parse(rc2[0], System.Globalization.CultureInfo.InvariantCulture), ry = double.Parse(rc2[1], System.Globalization.CultureInfo.InvariantCulture);
+                            var rcw = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)!.MainWindow!;
+                            var rcHit = Avalonia.Input.InputExtensions.InputHitTest(rcw, new Avalonia.Point(rx, ry)) as Avalonia.Visual;
+                            var owner = rcHit is null ? null : Avalonia.VisualTree.VisualExtensions.GetSelfAndVisualAncestors(rcHit).OfType<Avalonia.Controls.Control>().FirstOrDefault(x => x.ContextMenu is not null || Controls.MenuOnDemand.GetTemplate(x) is not null);
+                            RawMouse(Avalonia.Input.Raw.RawPointerEventType.Move, rx, ry, Avalonia.Input.RawInputModifiers.None);
+                            RawMouse(Avalonia.Input.Raw.RawPointerEventType.RightButtonDown, rx, ry, Avalonia.Input.RawInputModifiers.RightMouseButton);
+                            RawMouse(Avalonia.Input.Raw.RawPointerEventType.RightButtonUp, rx, ry, Avalonia.Input.RawInputModifiers.None);
+                            await Task.Delay(400);
+                            var entries = owner?.ContextMenu?.Items.OfType<Avalonia.Controls.MenuItem>().Select(mi => $"{mi.Header}[{(mi.IsVisible ? "visible" : "masqué")}, commande={(mi.Command is null ? "AUCUNE" : "ok")}, exécutable={mi.Command?.CanExecute(mi.CommandParameter)}]");
+                            Log.Info($"DevScript clic droit : menu ouvert={owner?.ContextMenu?.IsOpen} sur {owner?.GetType().Name} : {string.Join(" | ", entries ?? Array.Empty<string>())}");
+                        }
+                        break;
+                    case "vodcat":
+                        // Catégorie de la page Films/Séries : __all, __fav, __recent ou identifiant.
+                        if (main.CurrentPage is VodBrowserViewModel vcat) vcat.SelectedCategory = vcat.Categories.FirstOrDefault(x => x.Id == arg) ?? vcat.SelectedCategory;
+                        break;
+                    case "moviepos":
+                        // Film entamé : index,pourcentage.
+                        {
+                            var mp = arg.Split(',');
+                            var posMovie = c.Movies[int.Parse(mp[0])];
+                            main.Lib.SaveWatch(new Data.WatchEntry { Key = posMovie.Key, Kind = ContentKind.Movie, ItemId = posMovie.Id, Title = posMovie.Name, ImageUrl = posMovie.ImageUrl, Position = double.Parse(mp[1]) * 60, Duration = 6000 });
+                            main.OnWatchChanged();
+                        }
+                        break;
+                    case "cardbench":
+                        // cardbench=n : coût de n affiches (création, styles, mise en page), hors écran.
+                        {
+                            var bw = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                            var layer = bw is null ? null : Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Canvas>(bw, "HoverLayer");
+                            if (layer is null) break;
+                            var benchArgs = arg.Split(',');
+                            var n = int.Parse(benchArgs[0]);
+                            var kind = benchArgs.Length > 1 ? benchArgs[1] : "card";
+                            var benchHost = new Avalonia.Controls.WrapPanel { Width = 1400 };
+                            Avalonia.Controls.Canvas.SetLeft(benchHost, -6000);
+                            layer.Children.Add(benchHost);
+                            bw!.UpdateLayout();
+                            var cb = System.Diagnostics.Stopwatch.StartNew();
+                            var cards = new List<Avalonia.Controls.Control>();
+                            for (var k = 0; k < n; k++)
+                                cards.Add(kind switch
+                                {
+                                    "button" => new Avalonia.Controls.Button { Classes = { "cardButton" }, Width = 164, Content = "x" },
+                                    "poster" => new Views.PosterCard { Width = 164, DataContext = c.Movies[k % c.Movies.Count] },
+                                    "border" => new Avalonia.Controls.Border { Width = 164, Height = 50, Child = new Avalonia.Controls.TextBlock { Text = "x" } },
+                                    _ => new Avalonia.Controls.Button { Classes = { "cardButton" }, Width = 164, Content = new Views.PosterCard { DataContext = c.Movies[k % c.Movies.Count] } },
+                                });
+                            var tCreate = cb.Elapsed.TotalMilliseconds;
+                            foreach (var benchCard in cards) benchHost.Children.Add(benchCard);
+                            var tAttach = cb.Elapsed.TotalMilliseconds;
+                            bw.UpdateLayout();
+                            var tLayout = cb.Elapsed.TotalMilliseconds;
+                            Log.Info($"DevScript cardbench {n} {kind} thème={ThemeService.Current.Id} : création={tCreate:0} ms, ajout (styles)={tAttach - tCreate:0} ms, mise en page={tLayout - tAttach:0} ms, total={tLayout:0} ms, par affiche={tLayout / n:0.00} ms");
+                            layer.Children.Remove(benchHost);
+                        }
+                        break;
+                    case "navtime":
+                        // Temps d'affichage d'une page : navigation, puis deux images (la page construite, mise en page et dessinée).
+                        {
+                            var navSw = System.Diagnostics.Stopwatch.StartNew();
+                            if (arg == "back") main.GoBack();
+                            else if (arg.StartsWith("movie:")) main.OpenDetails(c.Movies[int.Parse(arg[6..])]);
+                            else if (arg.StartsWith("series:")) main.OpenDetails(c.Series[int.Parse(arg[7..])]);
+                            else main.Navigate(arg);
+                            var tSync = navSw.Elapsed.TotalMilliseconds;
+                            await NextFrameAsync();
+                            var tFirst = navSw.Elapsed.TotalMilliseconds;
+                            await NextFrameAsync();
+                            Log.Info($"DevScript navtime {arg} : appel={tSync:0} ms, première image={tFirst:0} ms, image suivante={navSw.Elapsed.TotalMilliseconds:0} ms");
+                        }
+                        break;
+                    case "jank":
+                        // jank=start:étiquette / jank=log : blocages du fil de l'interface (saccades ressenties).
+                        if (arg.StartsWith("start")) Jank.Start(arg.Length > 6 ? arg[6..] : "");
+                        else Jank.Report();
+                        break;
+                    case "scrollrun":
+                        // scrollrun=pas,nombre,délai : défilement de la zone principale de la page, par à-coups comme une molette.
+                        {
+                            var sr = arg.Split(',');
+                            var mws = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                            var target = mws is null ? null : Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(mws).OfType<Avalonia.Controls.ScrollViewer>()
+                                .Where(s => s.IsEffectivelyVisible && s.Extent.Height > s.Viewport.Height + 10)
+                                .OrderByDescending(s => s.Bounds.Width * s.Bounds.Height).FirstOrDefault();
+                            Log.Info($"DevScript défilement : zone={target?.Name ?? target?.GetType().Name} étendue={target?.Extent.Height:0}");
+                            if (target is null) break;
+                            for (var sri = 0; sri < int.Parse(sr[1]); sri++)
+                            {
+                                target.Offset = new Avalonia.Vector(target.Offset.X, target.Offset.Y + double.Parse(sr[0], System.Globalization.CultureInfo.InvariantCulture));
+                                await Task.Delay(int.Parse(sr[2]));
+                            }
+                        }
+                        break;
+                    case "detailwatched":
+                        // Fiches : movie (coche du film), series (toute la série), season (saison affichée), ep:N (épisode N).
+                        if (main.CurrentPage is MovieDetailViewModel dwm) dwm.MarkWatchedCommand.Execute(null);
+                        else if (main.CurrentPage is SeriesDetailViewModel dws)
+                        {
+                            if (arg == "series") dws.ToggleSeriesWatchedCommand.Execute(null);
+                            else if (arg == "season") dws.ToggleSeasonWatchedCommand.Execute(null);
+                            else if (arg.StartsWith("ep:") && dws.Episodes.Count > int.Parse(arg[3..])) dws.ToggleWatchedCommand.Execute(dws.Episodes[int.Parse(arg[3..])]);
+                        }
+                        break;
+                    case "dragprobe":
+                        // Zone de titre : l'appui est journalisé au lieu de déplacer la fenêtre (le déplacement suit le vrai bouton de la souris).
+                        Views.MainWindow.DragProbe = arg != "0";
+                        break;
+                    case "relayout":
+                        var rlw = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                        if (rlw is null) break;
+                        foreach (var rl in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(rlw).OfType<Avalonia.Layout.Layoutable>()) rl.InvalidateMeasure();
+                        break;
+                    case "logclass":
+                        // Contrôles portant la classe arg (les 2 premiers) et leurs descendants : type, classes, place dans la fenêtre.
+                        var lcw = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+                        if (lcw is null) break;
+                        var lca = arg.Split(',');
+                        foreach (var lcc in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(lcw).OfType<Avalonia.Controls.Control>().Where(x => x.Classes.Contains(lca[0])).Skip(lca.Length > 1 ? int.Parse(lca[1]) : 0).Take(2))
+                            foreach (var d in new[] { (Avalonia.Visual)lcc }.Concat(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(lcc)).Take(lca.Length > 2 ? int.Parse(lca[2]) : 25))
+                                Log.Info($"DevScript classe {arg} : {d.GetType().Name}.{string.Join('.', (d as Avalonia.StyledElement)?.Classes ?? new Avalonia.Controls.Classes())} " +
+                                         $"à {Avalonia.VisualExtensions.TranslatePoint(d, new Avalonia.Point(0, 0), lcw)} taille {d.Bounds.Size} transfo={d.RenderTransform} visible={d.IsVisible}" + (d is Avalonia.Layout.Layoutable ly ? $" ha={ly.HorizontalAlignment} désiré={ly.DesiredSize}" : "") + (d is Avalonia.Controls.ContentControl cco ? $" hca={cco.HorizontalContentAlignment}" : d is Avalonia.Controls.Presenters.ContentPresenter cpr ? $" hca={cpr.HorizontalContentAlignment} pad={cpr.Padding}" : ""));
+                        break;
+                    case "loghome":
+                        if (main.CurrentPage is HomeViewModel lh)
+                            Log.Info("DevScript accueil : édition=" + lh.IsEditing + " blocs=" + string.Join(" | ", lh.Blocks.Select(b =>
+                                $"{b.Type}@{b.Line}/{b.Span} {b.Card} {(b.IsGrid ? "grille" : "rangée")} {b.Block.Size} n={b.Cards.Count} vu={b.IsShown}"
+                                + (b.Cards.FirstOrDefault(x => x.HasBadge) is { } bc ? $" [{bc.Badge} {bc.Subtitle} / {bc.State}]" : ""))));
+                        break;
+                    // Diffusion : recherche (journal), choix de l'appareil, envoi à un appareil dont le nom contient arg.
+                    case "castscan":
+                        foreach (var cd in await Core.Cast.CastDiscovery.DiscoverAsync(TimeSpan.FromSeconds(4), null, default))
+                            Log.Info($"DevScript diffusion : {cd.Name} | {cd.Detail} | {cd.Address}:{cd.Port} | {cd.AvTransportUrl}");
+                        break;
+                    case "castpicker": main.Cast.OpenPicker(); break;
+                    case "castto":
+                        var castTarget = (await Core.Cast.CastDiscovery.DiscoverAsync(TimeSpan.FromSeconds(3), null, default))
+                            .FirstOrDefault(d => d.Name.Contains(arg, StringComparison.OrdinalIgnoreCase));
+                        if (castTarget is null) Log.Warn("DevScript diffusion : appareil introuvable : " + arg);
+                        else await main.Cast.StartFromPlayerAsync(castTarget);
+                        break;
+                    case "castpause": main.Cast.TogglePauseCommand.Execute(null); break;
+                    case "castseek": await main.Cast.SeekToAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "castvol": await main.Cast.SetVolumeAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "caststop": main.Cast.StopCommand.Execute(null); break;
+                    case "logcast":
+                        var cv = main.Cast;
+                        Log.Info($"DevScript diffusion : active={cv.IsActive} appareil={cv.DeviceName} titre={cv.Title} lecture={cv.IsPlaying} position={cv.Position:0}/{cv.Duration:0} volume={cv.Volume} état={cv.StatusText} erreur={cv.Error} lecteur={main.Player.IsOpen}");
+                        break;
+                    case "remotedialog": main.ShowDialog(new RemoteConfigDialogViewModel(main, create: arg != "join")); break;
+                    case "remotefill":
+                        if (main.Dialog is RemoteConfigDialogViewModel rf)
+                        {
+                            var rkv = arg.Split(':', 2);
+                            switch (rkv[0])
+                            {
+                                case "kind": rf.SelectedKind = rf.Kinds[int.Parse(rkv[1])]; break;
+                                case "location": rf.Location = rkv[1]; break;
+                                case "user": rf.UserName = rkv[1]; break;
+                                case "spass": rf.StoragePassword = rkv[1]; break;
+                                case "name": rf.ConfigName = rkv[1]; break;
+                                case "pwd": rf.Password = rf.PasswordConfirm = rkv[1]; break;
+                                case "pwd2": rf.PasswordConfirm = rkv[1]; break;
+                                case "policy": rf.SelectedPolicy = rf.PolicyChoices[int.Parse(rkv[1])]; break;
+                                case "insecure": rf.AllowInvalidCertificate = rkv[1] == "1"; break;
+                                case "key": rf.PrivateKeyPath = rkv[1]; break;
+                            }
+                        }
+                        break;
+                    case "remotetest": if (main.Dialog is RemoteConfigDialogViewModel rt) await rt.TestCommand.ExecuteAsync(null); break;
+                    case "remoteconfirm": if (main.Dialog is RemoteConfigDialogViewModel rcf) await rcf.ConfirmCommand.ExecuteAsync(null); break;
+                    case "remotejoininstead": if (main.Dialog is RemoteConfigDialogViewModel rj) rj.SwitchToJoinCommand.Execute(null); break;
+                    case "remotesync": Log.Info("DevScript synchronisation : " + await Core.RemoteConfig.RemoteConfigService.SyncAsync()); break;
+                    case "remoteleave": if (main.CurrentPage is SettingsViewModel rlv) _ = rlv.LeaveRemoteCommand.ExecuteAsync(null); break;
+                    case "remoteforget": Core.RemoteConfig.RemoteConfigService.ForgetKey(); break;
+                    case "logremote":
+                        var rlk = Core.RemoteConfig.RemoteConfigService.Link;
+                        var rdg = main.Dialog as RemoteConfigDialogViewModel;
+                        Log.Info($"DevScript distante : état={Core.RemoteConfig.RemoteConfigService.State} active={Core.RemoteConfig.RemoteConfigService.IsActive} nom={rlk?.Header.Name} type={rlk?.Kind} politique={rlk?.Header.PasswordPolicy} clé={(rlk?.KeyProtected is null ? "non" : "oui")} validité={rlk?.KeyValidUntil:g} sync={rlk?.LastSync:HH:mm:ss} erreur={rlk?.LastError} redémarrage={Core.RemoteConfig.RemoteConfigService.RestartPending} dialogue={(rdg is null ? "-" : $"erreur={rdg.Error} info={rdg.Info} rejoindre={rdg.OfferJoin} occupé={rdg.IsBusy}")} statut={(main.CurrentPage as SettingsViewModel)?.RemoteStatus}");
+                        break;
+                    case "logshared":
+                        var sst = Data.SettingsStore.Current;
+                        var (sw, swl, sfv) = Data.UserDataStore.ExportSharedRows();
+                        Log.Info($"DevScript partagé : profils=[{string.Join(", ", sst.Profiles.Select(p => p.Name))}] sources=[{string.Join(", ", sst.Sources.Select(s => s.Name))}] langue={sst.Language} thème={sst.ColorTheme}/{sst.ThemeMode} enfant={sst.AutoLockAdult} historique={sw.Count} [{string.Join(", ", sw.Select(x => x.Title + (x.Watched ? " vu" : $" @{x.Position:0}")))}] maliste={swl.Count} [{string.Join(", ", swl.Select(x => x.Key))}] favoris={sfv.Count} [{string.Join(", ", sfv.Select(x => x.Key))}]");
                         break;
                     case "quit":
                         (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown();
                         break;
+                }
+                if (timed)
+                {
+                    var tCall = timer.Elapsed.TotalMilliseconds;
+                    await NextFrameAsync();
+                    await NextFrameAsync();
+                    Log.Info($"DevScript durée {raw.Trim()} : appel={tCall:0} ms, affiché={timer.Elapsed.TotalMilliseconds:0} ms");
                 }
             }
             catch (Exception ex)
@@ -583,6 +970,58 @@ public static class DevScript
         if (device is null) return;
         var ctor = typeof(Avalonia.Input.Raw.RawMouseWheelEventArgs).GetConstructors(F).First(c => c.GetParameters().Length == 6);
         input((Avalonia.Input.Raw.RawInputEventArgs)ctor.Invoke(new object[] { device, (ulong)Environment.TickCount64, win, new Avalonia.Point(x, y), new Avalonia.Vector(0, dy), Avalonia.Input.RawInputModifiers.None }));
+    }
+
+    /// <summary>Attend l'image suivante (rappel d'animation : juste avant la mise en page et le dessin).</summary>
+    private static Task NextFrameAsync()
+    {
+        var tcs = new TaskCompletionSource();
+        var win = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        if (win is null) return Task.CompletedTask;
+        win.RequestAnimationFrame(_ => tcs.TrySetResult());
+        return tcs.Task;
+    }
+
+    /// <summary>Guetteur de saccades : un fil sonde l'interface toutes les 8 ms et note chaque retard de réponse.</summary>
+    private static class Jank
+    {
+        private static CancellationTokenSource? _cts;
+        private static readonly List<double> Stalls = new();
+        private static string _label = "";
+        private static System.Diagnostics.Stopwatch _span = new();
+
+        public static void Start(string label)
+        {
+            _cts?.Cancel();
+            lock (Stalls) Stalls.Clear();
+            _label = label;
+            _span = System.Diagnostics.Stopwatch.StartNew();
+            var cts = _cts = new CancellationTokenSource();
+            new Thread(() =>
+            {
+                var sw = new System.Diagnostics.Stopwatch();
+                while (!cts.IsCancellationRequested)
+                {
+                    sw.Restart();
+                    try { Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Input).GetTask().Wait(cts.Token); }
+                    catch { break; }
+                    var ms = sw.Elapsed.TotalMilliseconds;
+                    if (ms > 34) lock (Stalls) Stalls.Add(ms);
+                    if (ms > 150) Log.Info($"Perf interface bloquée : {ms:0} ms");
+                    Thread.Sleep(8);
+                }
+            }) { IsBackground = true, Name = "jank" }.Start();
+        }
+
+        public static void Report()
+        {
+            _cts?.Cancel();
+            double[] s;
+            lock (Stalls) s = Stalls.ToArray();
+            Log.Info($"DevScript saccades {_label} : durée={_span.Elapsed.TotalSeconds:0.0} s, blocages>34ms={s.Length}, >100ms={s.Count(x => x > 100)}, "
+                     + $">250ms={s.Count(x => x > 250)}, max={(s.Length > 0 ? s.Max() : 0):0} ms, total bloqué={s.Sum():0} ms");
+        }
+
     }
 
     /// <summary>Événement souris brut injecté dans la fenêtre (le vrai curseur ne bouge pas) : tests uniquement.</summary>

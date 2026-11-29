@@ -174,11 +174,14 @@ public sealed partial class Library : ObservableObject
         }, ct);
         // Une autre source a été activée pendant la préparation : ce catalogue n'est plus le bon.
         if (ct.IsCancellationRequested || !ReferenceEquals(Source, src)) return;
-        foreach (var ch in c.Channels) ch.IsFavorite = favs.Contains(ch.Key);
-        ApplyProfileFlags(c);
-        ApplyParental(c);
+        using (Perf.Measure("Catalogue : drapeaux du profil"))
+        {
+            foreach (var ch in c.Channels) ch.IsFavorite = favs.Contains(ch.Key);
+            ApplyProfileFlags(c);
+            ApplyParental(c);
+        }
         Catalog = c;
-        CatalogChanged?.Invoke();
+        Perf.Invoke(CatalogChanged, "CatalogChanged");
     }
 
     public async Task RefreshEpgAsync(bool force)
@@ -233,17 +236,21 @@ public sealed partial class Library : ObservableObject
 
     // ───────────── Guide TV ─────────────
 
-    private int _nowNextGeneration;
+    /// <summary>Compteur par demandeur (page, lecteur) : la lecture d'arrière-plan d'une liste n'est abandonnée que si ce
+    /// même demandeur en a demandé une plus récente (un compteur commun faisait perdre leurs résultats aux autres pages).</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, System.Runtime.CompilerServices.StrongBox<int>> _nowNextGenerations = new();
+    private readonly object _nowNextShared = new();
     private const int NowNextImmediate = 300;
 
     /// <summary>Met à jour « en ce moment / à suivre » pour les chaînes données.
     /// Les premières (celles qu'on voit) sont mises à jour tout de suite ; au-delà, la lecture du guide se fait
     /// en arrière-plan pour ne pas figer l'interface sur les gros abonnements (10 000 chaînes et plus).</summary>
-    public void UpdateNowNext(IReadOnlyCollection<LiveChannel> channels)
+    public void UpdateNowNext(IReadOnlyCollection<LiveChannel> channels, object? owner = null)
     {
         var src = Source;
         if (src is null || channels.Count == 0) return;
-        var generation = ++_nowNextGeneration;
+        var counter = _nowNextGenerations.GetValue(owner ?? _nowNextShared, _ => new System.Runtime.CompilerServices.StrongBox<int>());
+        var generation = ++counter.Value;
         var now = DateTimeOffset.Now;
         var first = channels.Count <= NowNextImmediate ? channels : channels.Take(NowNextImmediate).ToList();
         ApplyNowNext(first, ReadNowNext(src, first, now), now);
@@ -252,7 +259,7 @@ public sealed partial class Library : ObservableObject
         _ = Task.Run(() => ReadNowNext(src, rest, now)).ContinueWith(t =>
         {
             // Liste plus récente demandée entre-temps (frappe dans le filtre…) : résultat abandonné.
-            if (t.IsCompletedSuccessfully && t.Result is { } map && generation == _nowNextGeneration && ReferenceEquals(Source, src))
+            if (t.IsCompletedSuccessfully && t.Result is { } map && generation == counter.Value && ReferenceEquals(Source, src))
                 ApplyNowNext(rest, map, now);
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }

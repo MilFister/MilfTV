@@ -57,7 +57,15 @@ public partial class PlayerView : UserControl
         };
         Seek.SeekRequested += v => Vm?.SeekTo(v);
         Seek.Interacted += () => Vm?.NotifyActivity();
-        Root.PointerMoved += (_, _) => Vm?.NotifyActivity();
+        Root.PointerMoved += OnRootPointerMoved;
+        // Pointeur posé sur un élément des bandes (pas sur leur marge en dégradé) : les commandes restent affichées.
+        foreach (var bar in new[] { TopBar, BottomBar })
+            if (bar.Child is { } content)
+                content.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == IsPointerOverProperty && Vm is { } vm)
+                        vm.PointerOverControls = TopBar.Child?.IsPointerOver == true || BottomBar.Child?.IsPointerOver == true;
+                };
         // L'image et le fond des barres du haut et du bas réagissent pareil : clic, double-clic, glisser.
         foreach (var surface in new Control[] { ClickArea, TopBar, BottomBar })
         {
@@ -79,6 +87,20 @@ public partial class PlayerView : UserControl
     }
 
     private PlayerViewModel? Vm => DataContext as PlayerViewModel;
+
+    /// <summary>Position du pointeur au dernier mouvement compté comme activité.</summary>
+    private Point? _lastPointer;
+
+    /// <summary>Seul un vrai déplacement du pointeur (3 px ou plus) réaffiche les commandes : Windows envoie aussi des
+    /// « mouvements » sans déplacement (fenêtre qui change sous le curseur…) et une souris peut trembler d'un pixel, ce qui
+    /// les gardait affichées pendant toute la lecture.</summary>
+    private void OnRootPointerMoved(object? sender, PointerEventArgs e)
+    {
+        var p = e.GetPosition(Root);
+        if (_lastPointer is { } last && Math.Abs(p.X - last.X) < 3 && Math.Abs(p.Y - last.Y) < 3) return;
+        _lastPointer = p;
+        Vm?.NotifyActivity();
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -115,6 +137,9 @@ public partial class PlayerView : UserControl
     private const ulong LongPressMs = 600;
 
     private PointerPressedEventArgs? _press;
+    /// <summary>Écran tactile : commandes visibles avant l'appui (un appui les affiche ou les masque).</summary>
+    private bool _controlsWereVisible;
+    private bool _touchPress;
     private Point _pressPoint;
     private ulong _pressTime;
     private bool _devGesture;
@@ -124,8 +149,11 @@ public partial class PlayerView : UserControl
         _press = null;
         if (Vm is not { } vm || sender is not Control surface) return;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || IsInteractive(e.Source, surface)) return;
+        _controlsWereVisible = vm.ControlsVisible;
+        _touchPress = e.Pointer.Type == PointerType.Touch;
         vm.NotifyActivity();
         e.Handled = true;
+        if (e.ClickCount >= 2 && _touchPress) return; // écran tactile : pas de plein écran (déjà plein écran sur mobile)
         if (e.ClickCount >= 2)
         {
             _clickTimer?.Stop();
@@ -158,6 +186,12 @@ public partial class PlayerView : UserControl
         if (vm.IsSidePanelOpen || vm.IsTracksPanelOpen)
         {
             vm.IsSidePanelOpen = vm.IsTracksPanelOpen = false;
+            return;
+        }
+        // Écran tactile : un appui affiche les commandes, un autre les masque (la pause a son bouton).
+        if (_touchPress)
+        {
+            if (_controlsWereVisible) vm.ControlsVisible = false;
             return;
         }
         // Attendre un éventuel second clic (double-clic = plein écran) avant de mettre en pause.
@@ -328,6 +362,15 @@ public partial class PlayerView : UserControl
             case Key.I:
             case Key.P:
                 p.EnterMini();
+                return true;
+            case Key.Z:
+                p.ZapPreviousCommand.Execute(null);
+                return true;
+            case >= Key.D0 and <= Key.D9 when p.IsLive && e.KeyModifiers == KeyModifiers.None:
+                p.EnterChannelDigit(e.Key - Key.D0);
+                return true;
+            case >= Key.NumPad0 and <= Key.NumPad9 when p.IsLive:
+                p.EnterChannelDigit(e.Key - Key.NumPad0);
                 return true;
         }
         return false;

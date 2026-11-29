@@ -1,0 +1,44 @@
+<Project>
+
+  <!-- Réglages communs aux applis Android (téléphone et TV), importés à la fin de leurs .csproj. -->
+
+  <!-- Numéro de version interne d'Android (versionCode), calculé depuis <Version> : il doit toujours augmenter.
+       majeur × 1 000 000 + mineur × 10 000 + correctif × 100 + n° de bêta (1 à 98), ou 99 pour la version finale.
+       1.0.0-beta.3 → 1000003 ; 1.0.0 → 1000099 ; 1.0.1-beta.1 → 1000101. -->
+  <PropertyGroup>
+    <_MilfTVMajor>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^(\d+)\.\d+\.\d+.*$', '$1'))</_MilfTVMajor>
+    <_MilfTVMinor>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^\d+\.(\d+)\.\d+.*$', '$1'))</_MilfTVMinor>
+    <_MilfTVPatch>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^\d+\.\d+\.(\d+).*$', '$1'))</_MilfTVPatch>
+    <_MilfTVPre>$([System.Text.RegularExpressions.Regex]::Replace('$(Version)', '^\d+\.\d+\.\d+(?:-[A-Za-z]+\.(\d+))?$', '$1'))</_MilfTVPre>
+    <_MilfTVPre Condition="'$(_MilfTVPre)' == ''">99</_MilfTVPre>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(_MilfTVMajor), 1000000)), $([MSBuild]::Multiply($(_MilfTVMinor), 10000)))), $([MSBuild]::Add($([MSBuild]::Multiply($(_MilfTVPatch), 100)), $(_MilfTVPre)))))</ApplicationVersion>
+  </PropertyGroup>
+
+  <!-- Signature des versions publiées (Release). Clé et mot de passe hors du dépôt, dans un dossier réservé au compte
+       Windows : %USERPROFILE%\.milftv-signing (créé par build\new-android-key.ps1 ; autre dossier : -p:MilfTVSigningDir=…).
+       Le mot de passe est lu dans un fichier (préfixe file:) : il n'apparaît ni dans la ligne de commande ni dans les
+       journaux de construction. Sans clé, l'APK reste signé avec la clé de test d'Android (avertissement ci-dessous). -->
+  <PropertyGroup>
+    <MilfTVSigningDir Condition="'$(MilfTVSigningDir)' == ''">$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))\.milftv-signing</MilfTVSigningDir>
+    <_MilfTVKeyStore>$(MilfTVSigningDir)\milftv.keystore</_MilfTVKeyStore>
+    <_MilfTVPassFile>$(MilfTVSigningDir)\password.txt</_MilfTVPassFile>
+    <!-- Même mot de passe (clé PKCS12), mais dans un second fichier : quand un même fichier sert deux fois, apksigner
+         lit le mot de passe de la clé sur sa deuxième ligne. -->
+    <_MilfTVKeyPassFile>$(MilfTVSigningDir)\keypass.txt</_MilfTVKeyPassFile>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and Exists('$(_MilfTVKeyStore)') and Exists('$(_MilfTVPassFile)') and Exists('$(_MilfTVKeyPassFile)')">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(_MilfTVKeyStore)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>milftv</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>file:$(_MilfTVPassFile)</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>file:$(_MilfTVKeyPassFile)</AndroidSigningKeyPass>
+  </PropertyGroup>
+
+  <Target Name="MilfTVVersionCheck" BeforeTargets="Build">
+    <Error Condition="$(_MilfTVPre) &lt; 1 or $(_MilfTVPre) &gt; 99" Text="Version $(Version) : numéro de bêta hors de 1 à 98, versionCode impossible à calculer." />
+    <Message Importance="high" Text="MilfTV $(Version) : versionCode Android $(ApplicationVersion), signature $([MSBuild]::ValueOrDefault('$(AndroidSigningKeyStore)', 'clé de test'))" Condition="'$(Configuration)' == 'Release'" />
+    <Warning Condition="'$(Configuration)' == 'Release' and '$(AndroidKeyStore)' != 'true'"
+             Text="Clé de signature MilfTV absente ou incomplète ($(MilfTVSigningDir) : milftv.keystore, password.txt, keypass.txt) : APK signé avec la clé de test d'Android, à ne pas distribuer (les mises à jour signées avec la vraie clé ne pourraient pas s'installer par-dessus). Créez la clé avec build\new-android-key.ps1." />
+  </Target>
+
+</Project>

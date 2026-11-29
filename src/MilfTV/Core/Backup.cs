@@ -53,6 +53,16 @@ public static class Backup
     {
         public Dictionary<string, string> Sources { get; set; } = new();
         public string? Tmdb { get; set; }
+        /// <summary>Adresses et adresse MAC des sources : une adresse M3U contient souvent l'identifiant et le mot de passe,
+        /// et l'adresse MAC tient lieu d'abonnement ; avec un mot de passe de sauvegarde, elles sont chiffrées aussi.</summary>
+        public Dictionary<string, SourceAddresses> Addresses { get; set; } = new();
+    }
+
+    private sealed class SourceAddresses
+    {
+        public string? Url { get; set; }
+        public string? EpgUrl { get; set; }
+        public string? MacAddress { get; set; }
     }
 
     // ───────────── Création ─────────────
@@ -65,18 +75,22 @@ public static class Backup
         var json = JsonSerializer.Serialize(settings, Json.Indented);
         var hasSecrets = settings.Sources.Any(s => !string.IsNullOrEmpty(s.PasswordProtected)) || !string.IsNullOrEmpty(settings.TmdbKeyProtected);
         SecretBundle? bundle = null;
-        if (hasSecrets && !string.IsNullOrEmpty(password))
+        // Mot de passe de sauvegarde donné : secrets et adresses des sources chiffrés, même sans mot de passe enregistré.
+        if (!string.IsNullOrEmpty(password))
         {
             bundle = new SecretBundle { Tmdb = settings.TmdbKey };
             foreach (var s in settings.Sources)
+            {
                 if (s.Password is { Length: > 0 } pw) bundle.Sources[s.Id] = pw;
+                bundle.Addresses[s.Id] = new SourceAddresses { Url = s.Url, EpgUrl = s.EpgUrl, MacAddress = s.MacAddress };
+            }
         }
         var manifest = new Manifest
         {
             Format = CurrentFormat,
             App = AppVersion.Display,
             Created = DateTimeOffset.Now,
-            Secrets = !hasSecrets ? "none" : bundle is not null ? "password" : "windows",
+            Secrets = bundle is not null ? "password" : !hasSecrets ? "none" : "windows",
             Note = note,
             Profiles = settings.Profiles.Count,
             Sources = settings.Sources.Count,
@@ -97,6 +111,13 @@ public static class Backup
                         node["TmdbKeyProtected"] = null;
                         // Partout où un mot de passe chiffré apparaît (liste des sources ou ailleurs).
                         foreach (var obj in ObjectsWithPassword(node)) obj["PasswordProtected"] = null;
+                        if (node["Sources"] is JsonArray sources)
+                            foreach (var src in sources.OfType<JsonObject>())
+                            {
+                                src["Url"] = "";
+                                src["EpgUrl"] = null;
+                                src["MacAddress"] = null;
+                            }
                         json = node.ToJsonString(Json.Indented);
                         WriteEntry(zip, "secrets.bin", EncryptSecrets(bundle, password!));
                     }
@@ -166,7 +187,7 @@ public static class Backup
             var node = JsonNode.Parse(ReadEntry(zip.GetEntry("settings.json")!))!.AsObject();
             var servers = (node["Sources"] as JsonArray ?? new JsonArray()).OfType<JsonObject>()
                 .Select(s => s["Url"]?.GetValue<string>() ?? "")
-                .Select(u => Uri.TryCreate(u.Contains("://") ? u : "http://" + u, UriKind.Absolute, out var x) && !x.IsFile ? x.Host : Path.GetFileName(u))
+                .Select(u => Uri.TryCreate(u.Contains("://") ? u : "http://" + u, UriKind.Absolute, out var x) && (!x.IsFile || !string.IsNullOrEmpty(x.Host)) ? x.Host : Path.GetFileName(u))
                 .Where(h => !string.IsNullOrWhiteSpace(h))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var folder = node["RecordingsFolder"]?.GetValue<string>();
@@ -228,6 +249,14 @@ public static class Backup
                 foreach (var src in ObjectsWithId(node))
                     if (src["Id"]?.GetValue<string>() is { } id && bundle.Sources.TryGetValue(id, out var pw))
                         src["PasswordProtected"] = Secret.Protect(pw);
+                if (node["Sources"] is JsonArray sources)
+                    foreach (var src in sources.OfType<JsonObject>())
+                        if (src["Id"]?.GetValue<string>() is { } sid && bundle.Addresses.TryGetValue(sid, out var a))
+                        {
+                            src["Url"] = a.Url ?? "";
+                            src["EpgUrl"] = a.EpgUrl;
+                            src["MacAddress"] = a.MacAddress;
+                        }
             }
             var json = node.ToJsonString(Json.Indented);
             // Contrôle : les réglages doivent se relire.
@@ -236,8 +265,8 @@ public static class Backup
 
             var avatars = Directory.CreateDirectory(Path.Combine(dir, "avatars")).FullName;
             foreach (var e in zip.Entries.Where(e => e.FullName.StartsWith("avatars/", StringComparison.Ordinal) && e.Name.Length > 0))
-                e.ExtractToFile(Path.Combine(avatars, Path.GetFileName(e.Name)), true);
-            zip.GetEntry("userdata.db")?.ExtractToFile(Path.Combine(dir, "userdata.db"), true);
+                ExtractLimited(e, Path.Combine(avatars, Path.GetFileName(e.Name)), 8L * 1024 * 1024);
+            if (zip.GetEntry("userdata.db") is { } db) ExtractLimited(db, Path.Combine(dir, "userdata.db"), 1024L * 1024 * 1024);
 
             File.WriteAllBytes(Path.Combine(dir, "restore.json"), JsonSerializer.SerializeToUtf8Bytes(manifest, Json.Indented));
             Log.Info($"Restauration préparée : sauvegarde du {manifest.Created:yyyy-MM-dd HH:mm} (MilfTV {manifest.App})");
@@ -372,12 +401,21 @@ public static class Backup
         s.Write(data);
     }
 
-    private static byte[] ReadEntry(ZipArchiveEntry entry)
+    /// <summary>Entrée lue dans la limite donnée (archive non fiable : « bombe » de décompression).</summary>
+    private static byte[] ReadEntry(ZipArchiveEntry entry, long maxBytes = 64L * 1024 * 1024)
     {
-        using var s = entry.Open();
+        using var s = new LimitedStream(entry.Open(), maxBytes);
         using var ms = new MemoryStream();
         s.CopyTo(ms);
         return ms.ToArray();
+    }
+
+    /// <summary>Entrée extraite dans un fichier, dans la limite donnée.</summary>
+    private static void ExtractLimited(ZipArchiveEntry entry, string path, long maxBytes)
+    {
+        using var s = new LimitedStream(entry.Open(), maxBytes);
+        using var f = File.Create(path);
+        s.CopyTo(f);
     }
 
     private static void TryDelete(string path)

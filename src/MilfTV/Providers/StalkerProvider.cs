@@ -1131,12 +1131,12 @@ public sealed class StalkerProvider : IProvider
         try
         {
             // Certificat vérifié, sauf si l'utilisateur a accepté un certificat non valide pour ce portail.
-            using var resp = await Http.For(id.AllowInvalidCertificate).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            using var resp = await Http.For(id.AllowInvalidCertificate, url).SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
             if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 throw new StalkerAuthException();
             if (!resp.IsSuccessStatusCode)
                 throw new HttpRequestException($"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase}", null, resp.StatusCode);
-            body = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+            body = await Http.ReadStringAsync(resp.Content, Http.MaxDocumentBytes, cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

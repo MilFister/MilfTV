@@ -43,7 +43,7 @@ public partial class SearchResultsList : UserControl
         Set(SeriesList, SeriesHeader, r?.Series.Take(n).ToList());
         Set(ProgramsList, ProgramsHeader, r?.Programs.Take(n).ToList());
         if (r is not null && r.Channels.Count > 0)
-            Library.Instance.UpdateNowNext(r.Channels.Take(n).ToList());
+            Library.Instance.UpdateNowNext(r.Channels.Take(n).ToList(), this);
     }
 
     private static void Set<T>(ItemsControl list, Control header, List<T>? items)

@@ -1,0 +1,37 @@
+name: Share a theme / Partager un thème
+description: Share a MilfTV theme you made. / Partagez un thème MilfTV que vous avez créé.
+title: "[Theme] "
+labels: ["theme"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! In MilfTV: Settings › Appearance and language › My themes, click the export arrow under your theme, then attach the `.milftv-theme` file below (drag and drop it into the box).
+        Merci pour le partage ! Dans MilfTV : Paramètres › Apparence et langue › Mes thèmes, cliquez sur la flèche d'export sous votre thème, puis joignez le fichier `.milftv-theme` ci-dessous (glissez-le dans la zone).
+
+        Please do not use the name, logo or exact colours of a brand, a service or a company. / Merci de ne pas reprendre le nom, le logo ou les couleurs exactes d'une marque, d'un service ou d'une entreprise.
+  - type: input
+    id: name
+    attributes:
+      label: Theme name / Nom du thème
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Theme file / Fichier du thème
+      description: Attach the .milftv-theme file, or paste its content. / Joignez le fichier .milftv-theme, ou collez son contenu.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Captures d'écran
+      description: One or two screenshots of MilfTV with your theme (optional, but they help). / Une ou deux captures de MilfTV avec votre thème (facultatif, mais utile).
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights / Droits
+      options:
+        - label: I made this theme and I agree to share it under the MilfTV licence (GPL-3.0-or-later). / J'ai créé ce thème et j'accepte de le partager sous la licence de MilfTV (GPL-3.0 ou ultérieure).
+          required: true

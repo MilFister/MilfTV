@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Version Android TV de MilfTV : application distincte de la version téléphone (autre identifiant, autre APK,
+       installables côte à côte). Même code commun (src\MilfTV, lié) et mêmes services Android (src\MilfTV.Android,
+       fichiers liés) ; ce projet apporte l'activité TV, le manifeste Leanback, la bannière de l'écran d'accueil et la
+       coque pilotée à la télécommande (Views\Tv). Constante ANDROIDTV : adaptations du code commun (Platform.IsTv). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Même nom d'assembly que les autres versions : les ressources (avares://MilfTV/…) et les vues gardent leurs adresses. -->
+    <AssemblyName>MilfTV</AssemblyName>
+    <RootNamespace>MilfTV</RootNamespace>
+    <DefineConstants>$(DefineConstants);ANDROIDTV</DefineConstants>
+    <ApplicationId>io.github.milfister.milftv.tv</ApplicationId>
+    <ApplicationTitle>MilfTV</ApplicationTitle>
+    <Version>1.0.0-beta.3</Version>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- versionCode (ApplicationVersion) et signature des versions publiées : ..\AndroidRelease.props. -->
+    <!-- Boîtiers et téléviseurs : ARM 64 bits, mais aussi ARM 32 bits (beaucoup de téléviseurs et de clés HDMI ont un
+         système 32 bits même avec un processeur 64 bits) ; x86_64 pour l'émulateur. -->
+    <RuntimeIdentifiers>android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <NoWarn>$(NoWarn);CA1416;CS0618;XA4218</NoWarn>
+    <!-- Vues créées par leur nom (ViewLocator) : on ne laisse pas l'éditeur de liens retirer le code de l'application. -->
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="MilfTV" RootMode="All" />
+    <AssemblyMetadata Include="BuildTime" Value="$([System.DateTime]::UtcNow.ToString('o'))" />
+  </ItemGroup>
+
+  <!-- Espaces de noms Android ajoutés d'office : en conflit avec Avalonia (Application, Button…) dans le code commun. -->
+  <ItemGroup>
+    <Using Remove="Android.App" />
+    <Using Remove="Android.Widget" />
+    <Using Remove="Android.OS" />
+    <Using Remove="Android.Content" />
+    <Using Remove="Android.Views" />
+    <Using Remove="Android.Runtime" />
+  </ItemGroup>
+
+  <!-- Code commun -->
+  <PropertyGroup>
+    <SharedDir>..\MilfTV\</SharedDir>
+    <PhoneDir>..\MilfTV.Android\</PhoneDir>
+    <SharedExclude>$(SharedDir)obj\**;$(SharedDir)bin\**;$(SharedDir)Program.cs;$(SharedDir)Views\MainWindow*.cs;$(SharedDir)Views\RemoteGateWindow.axaml.cs;$(SharedDir)Controls\TrailerHost.cs;$(SharedDir)ViewModels\DevScript.cs</SharedExclude>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SharedDir)**\*.cs" Exclude="$(SharedExclude)" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="$(SharedDir)**\*.axaml" Exclude="$(SharedDir)obj\**;$(SharedDir)bin\**;$(SharedDir)Views\MainWindow.axaml;$(SharedDir)Views\RemoteGateWindow.axaml" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="$(SharedDir)Assets\**" Exclude="$(SharedDir)Assets\milftv.ico" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\THIRD-PARTY-NOTICES.md" Link="Assets\THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+  <!-- Services Android et écran du mot de passe de la configuration distante : ceux de la version téléphone. -->
+  <ItemGroup>
+    <Compile Include="$(PhoneDir)AndroidServices.cs" Link="Phone\AndroidServices.cs" />
+    <Compile Include="$(PhoneDir)Controls\TrailerHost.Android.cs" Link="Phone\Controls\TrailerHost.Android.cs" />
+    <Compile Include="$(PhoneDir)ViewModels\DevScript.Android.cs" Link="Phone\ViewModels\DevScript.Android.cs" />
+    <Compile Include="$(PhoneDir)Views\Mobile\RemoteGateView.axaml.cs" Link="Phone\Views\Mobile\RemoteGateView.axaml.cs" />
+    <AvaloniaXaml Include="$(PhoneDir)Views\Mobile\RemoteGateView.axaml" Link="Views\Mobile\RemoteGateView.axaml" />
+    <!-- Icônes de l'application (les mêmes que sur téléphone) et thème Android. -->
+    <AndroidResource Include="$(PhoneDir)Resources\mipmap-*\*.png" Link="Resources\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidResource Include="$(PhoneDir)Resources\values\styles.xml" Link="Resources\values\styles.xml" />
+    <AndroidResource Include="$(PhoneDir)Resources\xml\data_extraction_rules.xml" Link="Resources\xml\data_extraction_rules.xml" />
+  </ItemGroup>
+
+  <!-- libmpv pour Android (libmpv-android, GPL-3.0, Maven Central dev.jdtech.mpv:libmpv), avec FFmpeg ; contient aussi
+       la version ARM 32 bits. Fichier non versionné : voir la section Build du README. -->
+  <ItemGroup>
+    <AndroidLibrary Include="..\..\native\android\libmpv-1.1.0.aar" Bind="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="11.3.23" />
+    <!-- Android 16 et Google Play : bibliothèques natives alignées sur des pages mémoire de 16 Ko. libSkiaSharp 2.88 (celle
+         d'Avalonia 11.3) ne l'est pas : SkiaSharp 3, que recommande Avalonia pour la branche 11 (la version Windows garde 2.88). -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Android" Version="3.119.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <!-- Compilent le code commun ; inactifs sur Android (DPAPI et mises à jour Velopack sont propres à Windows). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <Import Project="..\AndroidRelease.props" />
+
+</Project>

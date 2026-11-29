@@ -1,0 +1,571 @@
+<UserControl xmlns:l="using:MilfTV.Localization"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:ctl="using:MilfTV.Controls"
+             xmlns:v="using:MilfTV.Views"
+             x:Class="MilfTV.Views.ThemeStudioView"
+             x:DataType="vm:ThemeStudioViewModel">
+  <!-- Atelier de thème : onglets à gauche (contenu défilant), aperçu à droite sur écran large. Les éléments de l'aperçu
+       sont les vrais (bandeau, affiche, boutons, puces…) : la feuille de style du thème s'y applique comme partout. -->
+  <UserControl.Styles>
+    <Style Selector="Button.target">
+      <Setter Property="Padding" Value="10,6,14,6" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+    </Style>
+    <Style Selector="Button.target.selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Border.dot">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="Grid.picker > StackPanel:nth-child(2)">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="18,0,0,0" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid.picker > StackPanel:nth-child(1)">
+      <Setter Property="Orientation" Value="Horizontal" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid.picker > StackPanel:nth-child(2)">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Button.preset">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="Button.gradient">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="64" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+    </Style>
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="15" />
+    </Style>
+    <Style Selector="TextBox.code">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Grid.navEntry">
+      <Setter Property="Margin" Value="0,2" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- En-tête : titre et boutons -->
+    <Grid DockPanel.Dock="Top" Classes="chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="24,4,24,12">
+      <StackPanel Spacing="2" Margin="0,0,16,0">
+        <TextBlock Classes="h1" Text="{Binding PageTitle}" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:Tr Studio.Subtitle}" />
+      </StackPanel>
+      <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center" Margin="0,8,0,0">
+        <Button Classes="flat" Content="{l:Tr Ui.Annuler}" Command="{Binding CancelCommand}" />
+        <Button Classes="soft" Click="OnExportClick">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="icon" Text="&#xE898;" FontSize="13" VerticalAlignment="Center" />
+            <TextBlock Text="{l:Tr Studio.Export}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Classes="accent" Content="{l:Tr Ui.Enregistrer}" Command="{Binding SaveCommand}" />
+      </WrapPanel>
+    </Grid>
+
+    <!-- Onglets -->
+    <ScrollViewer DockPanel.Dock="Top" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="24,0,24,10">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabGeneral}" Command="{Binding SelectSectionCommand}" CommandParameter="general"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=general, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabColors}" Command="{Binding SelectSectionCommand}" CommandParameter="colors"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=colors, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabText}" Command="{Binding SelectSectionCommand}" CommandParameter="text"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=text, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabBackground}" Command="{Binding SelectSectionCommand}" CommandParameter="background"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=background, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabEffects}" Command="{Binding SelectSectionCommand}" CommandParameter="effects"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=effects, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabMenu}" Command="{Binding SelectSectionCommand}" CommandParameter="menu"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=menu, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabHome}" Command="{Binding SelectSectionCommand}" CommandParameter="home"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=home, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="studioTab" Content="{l:Tr Studio.TabCss}" Command="{Binding SelectSectionCommand}" CommandParameter="css"
+                     IsChecked="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=css, Mode=OneWay}" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <TextBlock DockPanel.Dock="Top" Margin="24,0,24,10" Text="{Binding Error}" Foreground="{DynamicResource Danger}" TextWrapping="Wrap"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Grid x:Name="Body" ColumnDefinitions="*,Auto">
+      <ScrollViewer x:Name="EditorScroll">
+        <Panel Margin="24,4,24,36" MaxWidth="780" HorizontalAlignment="Left">
+
+          <!-- ═══ Général ═══ -->
+          <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=general}">
+            <Grid Classes="pair" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+              <TextBox Text="{Binding Name}" Watermark="{l:Tr ThemeEd.Name}" MaxLength="40" />
+              <TextBox Text="{Binding Author}" Watermark="{l:Tr ThemeEd.Author}" MaxLength="40" />
+            </Grid>
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="{l:Tr ThemeEd.Variants}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr ThemeEd.VariantsHint}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                <CheckBox Content="{l:Tr Ui.Sombre}" IsChecked="{Binding HasDark}" />
+                <CheckBox Content="{l:Tr Ui.Clair}" IsChecked="{Binding HasLight}" />
+              </StackPanel>
+            </Grid>
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="{l:Tr ThemeEd.Radius}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr ThemeEd.RadiusHint}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Slider Width="180" Minimum="0" Maximum="28" Value="{Binding Radius}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                <TextBlock Text="{Binding RadiusText}" MinWidth="44" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+            <Border Classes="card" Padding="16">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="sectionTitle" Text="{l:Tr Studio.HowTitle}" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="19" Text="{l:Tr Studio.HowText}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ═══ Couleurs ═══ -->
+          <StackPanel Spacing="14" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=colors}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="caption" Text="{l:Tr ThemeEd.Editing}" VerticalAlignment="Center" />
+              <RadioButton Classes="chip" GroupName="variant" Content="{l:Tr Ui.Sombre}" IsEnabled="{Binding HasDark}"
+                           Command="{Binding EditVariantCommand}" CommandParameter="dark" IsChecked="{Binding EditingDark, Mode=OneWay}" />
+              <RadioButton Classes="chip" GroupName="variant" Content="{l:Tr Ui.Clair}" IsEnabled="{Binding HasLight}"
+                           Command="{Binding EditVariantCommand}" CommandParameter="light" IsChecked="{Binding !EditingDark, Mode=OneWay}" />
+            </StackPanel>
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <Button Classes="target" Classes.selected="{Binding Target, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=background}"
+                      Command="{Binding SelectTargetCommand}" CommandParameter="background">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="dot" Background="{Binding BackgroundBrush}" />
+                  <TextBlock Text="{l:Tr ThemeEd.Background}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="target" Classes.selected="{Binding Target, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=surface}"
+                      Command="{Binding SelectTargetCommand}" CommandParameter="surface">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="dot" Background="{Binding SurfaceBrush}" />
+                  <TextBlock Text="{l:Tr ThemeEd.Surface}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="target" Classes.selected="{Binding Target, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=text}"
+                      Command="{Binding SelectTargetCommand}" CommandParameter="text">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="dot" Background="{Binding TextBrush}" />
+                  <TextBlock Text="{l:Tr ThemeEd.Text}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="target" Classes.selected="{Binding Target, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=accent}"
+                      Command="{Binding SelectTargetCommand}" CommandParameter="accent">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Border Classes="dot" Background="{Binding AccentBrush}" />
+                  <TextBlock Text="{l:Tr ThemeEd.Accent}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <Grid Classes="picker" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+              <StackPanel Spacing="8" VerticalAlignment="Top">
+                <Border Width="64" Height="64" CornerRadius="14" Background="{Binding CurrentBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" />
+                <TextBox Text="{Binding Hex}" Width="96" MaxLength="7" Classes="code" />
+              </StackPanel>
+              <StackPanel Spacing="2">
+                <Grid ColumnDefinitions="96,*,40">
+                  <TextBlock Classes="caption" Text="{l:Tr ThemeEd.Hue}" VerticalAlignment="Center" />
+                  <Slider Grid.Column="1" Minimum="0" Maximum="359" Value="{Binding Hue}" />
+                  <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Hue, StringFormat={}{0:0}°}" VerticalAlignment="Center" TextAlignment="Right" />
+                </Grid>
+                <Grid ColumnDefinitions="96,*,40">
+                  <TextBlock Classes="caption" Text="{l:Tr ThemeEd.Saturation}" VerticalAlignment="Center" />
+                  <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Saturation}" />
+                  <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Saturation, StringFormat={}{0:0} %}" VerticalAlignment="Center" TextAlignment="Right" />
+                </Grid>
+                <Grid ColumnDefinitions="96,*,40">
+                  <TextBlock Classes="caption" Text="{l:Tr ThemeEd.Lightness}" VerticalAlignment="Center" />
+                  <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Lightness}" />
+                  <TextBlock Grid.Column="2" Classes="caption" Text="{Binding Lightness, StringFormat={}{0:0} %}" VerticalAlignment="Center" TextAlignment="Right" />
+                </Grid>
+              </StackPanel>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Presets}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ColorSwatch">
+                  <Button Classes="preset" Background="{Binding Brush}" ToolTip.Tip="{Binding Hex}"
+                          Command="{ReflectionBinding $parent[UserControl].DataContext.PickPresetCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="icon" Text="&#xE7BA;" FontSize="14" Foreground="{DynamicResource Warning}" IsVisible="{Binding IsLowContrast}" VerticalAlignment="Center" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding ContrastText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ═══ Texte ═══ -->
+          <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=text}">
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="{l:Tr Studio.DisplayFont}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.DisplayFontHint}" />
+              </StackPanel>
+              <ComboBox Width="260" ItemsSource="{Binding Fonts}" SelectedItem="{Binding DisplayFont}" MaxDropDownHeight="420">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FontChoice">
+                    <TextBlock Text="{Binding Label}" FontFamily="{Binding Family}" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="{l:Tr Studio.TextFont}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.TextFontHint}" />
+              </StackPanel>
+              <ComboBox Width="260" ItemsSource="{Binding Fonts}" SelectedItem="{Binding TextFont}" MaxDropDownHeight="420">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:FontChoice">
+                    <TextBlock Text="{Binding Label}" FontFamily="{Binding Family}" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="{l:Tr Studio.Zoom}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.ZoomHint}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Slider Width="180" Minimum="80" Maximum="130" Value="{Binding Zoom}" TickFrequency="5" IsSnapToTickEnabled="True" />
+                <TextBlock Text="{Binding ZoomText}" MinWidth="48" VerticalAlignment="Center" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+
+          <!-- ═══ Fond ═══ -->
+          <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=background}">
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.BgHint}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+              <RadioButton Classes="chip" GroupName="bgKind" Content="{l:Tr Studio.BgColor}" Command="{Binding SetBgKindCommand}" CommandParameter="color"
+                           IsChecked="{Binding BgKind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=color, Mode=OneWay}" />
+              <RadioButton Classes="chip" GroupName="bgKind" Content="{l:Tr Studio.BgGradient}" Command="{Binding SetBgKindCommand}" CommandParameter="gradient"
+                           IsChecked="{Binding BgKind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=gradient, Mode=OneWay}" />
+              <RadioButton Classes="chip" GroupName="bgKind" Content="{l:Tr Studio.BgImage}" Command="{Binding SetBgKindCommand}" CommandParameter="image"
+                           IsChecked="{Binding BgKind, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=image, Mode=OneWay}" />
+            </WrapPanel>
+            <Border Height="120" CornerRadius="{DynamicResource CardRadius}" Background="{Binding BgPreview}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                    ClipToBounds="True" />
+
+            <StackPanel Spacing="12" IsVisible="{Binding BgIsGradient}">
+              <TextBlock Text="{l:Tr Studio.BgPresets}" FontWeight="SemiBold" />
+              <ItemsControl ItemsSource="{Binding GradientPresets}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:GradientPreset">
+                    <Button Classes="gradient" Background="{Binding Brush}"
+                            Command="{ReflectionBinding $parent[UserControl].DataContext.PickGradientCommand}" CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.BgColorsHint}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <TextBox Classes="code" Width="150" Text="{Binding BgColor1}" Watermark="#RRGGBB" />
+                <TextBox Classes="code" Width="150" Text="{Binding BgColor2}" Watermark="#RRGGBB" />
+                <TextBox Classes="code" Width="150" Text="{Binding BgColor3}" Watermark="{l:Tr Studio.BgOptional}" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="110,*,50">
+                <TextBlock Classes="caption" Text="{l:Tr Studio.BgAngle}" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="359" Value="{Binding BgAngle}" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding BgAngleText}" VerticalAlignment="Center" TextAlignment="Right" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="12" IsVisible="{Binding BgIsImage}">
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Classes="soft" Click="OnPickImageClick">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="&#xE8B9;" FontSize="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:Tr Studio.BgPick}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="flat" Content="{l:Tr Studio.BgRemove}" Command="{Binding RemoveBgImageCommand}" IsVisible="{Binding HasBgImage}" />
+              </WrapPanel>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.BgImageHint}" />
+              <Grid ColumnDefinitions="110,*,50">
+                <TextBlock Classes="caption" Text="{l:Tr Studio.BgDim}" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="90" Value="{Binding BgDim}" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding BgDimText}" VerticalAlignment="Center" TextAlignment="Right" />
+              </Grid>
+              <Grid ColumnDefinitions="110,*,50">
+                <TextBlock Classes="caption" Text="{l:Tr Studio.BgBlur}" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="40" Value="{Binding BgBlur}" TickFrequency="1" IsSnapToTickEnabled="True" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding BgBlurText}" VerticalAlignment="Center" TextAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ═══ Effets ═══ -->
+          <StackPanel Spacing="18" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=effects}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{l:Tr Studio.Hover}" FontWeight="SemiBold" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.HoverHint}" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.Default}" Command="{Binding SetHoverCommand}" CommandParameter="default"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=default, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.HoverNone}" Command="{Binding SetHoverCommand}" CommandParameter="none"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=none, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.HoverZoom}" Command="{Binding SetHoverCommand}" CommandParameter="zoom"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=zoom, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.HoverLift}" Command="{Binding SetHoverCommand}" CommandParameter="lift"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=lift, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.HoverGlow}" Command="{Binding SetHoverCommand}" CommandParameter="glow"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=glow, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="hover" Content="{l:Tr Studio.HoverOutline}" Command="{Binding SetHoverCommand}" CommandParameter="outline"
+                             IsChecked="{Binding EffHover, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=outline, Mode=OneWay}" />
+              </WrapPanel>
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Text="{l:Tr Studio.Shadows}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <RadioButton Classes="chip" GroupName="shadows" Content="{l:Tr Studio.Default}" Command="{Binding SetShadowsCommand}" CommandParameter="default"
+                             IsChecked="{Binding EffShadows, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=default, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="shadows" Content="{l:Tr Studio.ShadowsOn}" Command="{Binding SetShadowsCommand}" CommandParameter="on"
+                             IsChecked="{Binding EffShadows, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=on, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="shadows" Content="{l:Tr Studio.ShadowsOff}" Command="{Binding SetShadowsCommand}" CommandParameter="off"
+                             IsChecked="{Binding EffShadows, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=off, Mode=OneWay}" />
+              </WrapPanel>
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Text="{l:Tr Studio.Motion}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <RadioButton Classes="chip" GroupName="motion" Content="{l:Tr Studio.Default}" Command="{Binding SetMotionCommand}" CommandParameter="default"
+                             IsChecked="{Binding EffMotion, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=default, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="motion" Content="{l:Tr Studio.MotionOff}" Command="{Binding SetMotionCommand}" CommandParameter="off"
+                             IsChecked="{Binding EffMotion, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=off, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="motion" Content="{l:Tr Studio.MotionFast}" Command="{Binding SetMotionCommand}" CommandParameter="fast"
+                             IsChecked="{Binding EffMotion, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=fast, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="motion" Content="{l:Tr Studio.MotionNormal}" Command="{Binding SetMotionCommand}" CommandParameter="normal"
+                             IsChecked="{Binding EffMotion, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=normal, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="motion" Content="{l:Tr Studio.MotionSlow}" Command="{Binding SetMotionCommand}" CommandParameter="slow"
+                             IsChecked="{Binding EffMotion, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=slow, Mode=OneWay}" />
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ═══ Menu ═══ -->
+          <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=menu}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{l:Tr Studio.NavPosition}" FontWeight="SemiBold" />
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <RadioButton Classes="chip" GroupName="navPos" Content="{l:Tr Studio.NavLeft}" Command="{Binding SetNavPositionCommand}" CommandParameter="left"
+                             IsChecked="{Binding NavPosition, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=left, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="navPos" Content="{l:Tr Studio.NavRail}" Command="{Binding SetNavPositionCommand}" CommandParameter="rail"
+                             IsChecked="{Binding NavPosition, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=rail, Mode=OneWay}" />
+                <RadioButton Classes="chip" GroupName="navPos" Content="{l:Tr Studio.NavTop}" Command="{Binding SetNavPositionCommand}" CommandParameter="top"
+                             IsChecked="{Binding NavPosition, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=top, Mode=OneWay}" />
+              </WrapPanel>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.NavPhoneHint}" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Text="{l:Tr Studio.NavEntries}" FontWeight="SemiBold" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.NavEntriesHint}" />
+              <ItemsControl ItemsSource="{Binding NavEntries}" Margin="0,6,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StudioNavEntry">
+                    <Grid Classes="navEntry" ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                      <CheckBox IsChecked="{Binding Visible}" VerticalAlignment="Center" ToolTip.Tip="{l:Tr Studio.NavShow}" />
+                      <TextBlock Grid.Column="1" Classes="icon" Text="{Binding Icon}" FontSize="16" Margin="4,0,12,0" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="2" Text="{Binding Label}" Watermark="{Binding DefaultLabel}" MaxLength="24" VerticalAlignment="Center" />
+                      <Button Grid.Column="3" Classes="icon" Margin="8,0,0,0" ToolTip.Tip="{l:Tr Studio.NavUp}"
+                              Command="{ReflectionBinding $parent[UserControl].DataContext.MoveNavUpCommand}" CommandParameter="{Binding}">
+                        <TextBlock Classes="icon" Text="&#xE70E;" FontSize="12" />
+                      </Button>
+                      <Button Grid.Column="4" Classes="icon" ToolTip.Tip="{l:Tr Studio.NavDown}"
+                              Command="{ReflectionBinding $parent[UserControl].DataContext.MoveNavDownCommand}" CommandParameter="{Binding}">
+                        <TextBlock Classes="icon" Text="&#xE70D;" FontSize="12" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="flat" HorizontalAlignment="Left" Content="{l:Tr Studio.NavReset}" Command="{Binding ResetNavCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ═══ Accueil ═══ -->
+          <StackPanel Spacing="14" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=home}">
+            <Border Classes="card" Padding="18">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="sectionTitle" Text="{Binding HomeLayoutText}" TextWrapping="Wrap" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="19" Text="{l:Tr Studio.HomeHint}" />
+                <Button Classes="soft" HorizontalAlignment="Left" Margin="0,6,0,0" Content="{l:Tr Studio.HomeReset}" Command="{Binding ResetHomeCommand}"
+                        IsVisible="{Binding HasHomeLayout}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ═══ Feuille de style ═══ -->
+          <StackPanel Spacing="12" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=css}">
+            <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="19" Text="{l:Tr Studio.CssHint}" />
+            <TextBox Classes="code" Text="{Binding Css}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" MinHeight="260" MaxHeight="520" VerticalContentAlignment="Top"
+                     Watermark="card { radius: 4; }&#10;card:hover { scale: 1.08; }" ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="icon" FontSize="14" VerticalAlignment="Center" Text="&#xE7BA;" Foreground="{DynamicResource Warning}"
+                         IsVisible="{Binding HasCssIssues}" />
+              <TextBlock Classes="icon" FontSize="14" VerticalAlignment="Center" Text="&#xE73E;" Foreground="{DynamicResource Success}"
+                         IsVisible="{Binding !HasCssIssues}" />
+              <TextBlock Text="{Binding CssStatus}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding CssIssues}" IsVisible="{Binding HasCssIssues}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" Margin="0,1" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Classes="sectionTitle" Text="{l:Tr Studio.CssExamples}" Margin="0,8,0,0" />
+            <ItemsControl ItemsSource="{Binding CssExamples}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CssSnippet">
+                  <Button Classes="soft" Content="{Binding Title}" ToolTip.Tip="{Binding Code}"
+                          Command="{ReflectionBinding $parent[UserControl].DataContext.InsertSnippetCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Expander Header="{l:Tr Studio.CssReference}" HorizontalAlignment="Stretch" Margin="0,8,0,0">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="19" Text="{l:Tr Studio.CssSyntax}" />
+                <TextBlock Text="{l:Tr Studio.CssElements}" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding CssElements}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CssHelpItem">
+                      <Grid ColumnDefinitions="140,*" Margin="0,2">
+                        <TextBlock Text="{Binding Name}" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="13" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Description}" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{l:Tr Studio.CssProperties}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" Text="{Binding CssPropertiesText}" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" LineHeight="19" Text="{l:Tr Studio.CssValues}" />
+                <TextBlock Text="{l:Tr Studio.CssTokens}" FontWeight="SemiBold" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" Text="{Binding CssTokensText}" />
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+
+      <!-- ═══ Aperçu (écran large) ═══ -->
+      <Border x:Name="PreviewColumn" Grid.Column="1" Width="360" Margin="0,4,24,24" Classes="card" Padding="18" VerticalAlignment="Top">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="caption" Text="{l:Tr Studio.Preview}" />
+          <Border Classes="hero heroS" Height="170" ClipToBounds="True">
+            <Panel>
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Color="{DynamicResource AccentColor}" Offset="0" />
+                    <GradientStop Color="#101018" Offset="1" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+              <Border Classes="heroShade" />
+              <StackPanel Margin="18" VerticalAlignment="Bottom" Spacing="6">
+                <Border Classes="badge accent" HorizontalAlignment="Left"><TextBlock Text="{l:Tr Home.ForYou}" /></Border>
+                <TextBlock Classes="heroTitle" Text="{l:Tr Studio.PreviewTitle}" FontSize="24" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Panel>
+          </Border>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="cardButton" Width="96">
+              <StackPanel Spacing="6">
+                <Border Classes="poster" Height="144">
+                  <Panel>
+                    <Border>
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                          <GradientStop Color="#3A3F7A" Offset="0" />
+                          <GradientStop Color="#141428" Offset="1" />
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
+                    <Border Classes="hoverPlay" Background="#59000000">
+                      <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Classes="icon" Text="&#xE768;" FontSize="14" Foreground="{DynamicResource OnAccent}" Margin="2,0,0,0" />
+                      </Border>
+                    </Border>
+                    <Border Classes="badge accent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"><TextBlock Text="S2 · É5" /></Border>
+                  </Panel>
+                </Border>
+                <StackPanel Classes="cardText" Spacing="1">
+                  <TextBlock Classes="cardTitle" Text="{l:Tr Studio.PreviewCard}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="cardSub faint" Text="2025" FontSize="12" />
+                </StackPanel>
+              </StackPanel>
+            </Button>
+            <StackPanel Spacing="8" VerticalAlignment="Top">
+              <Button Classes="accent" Content="{l:Tr Ui.Regarder}" />
+              <Button Classes="soft" Content="{l:Tr Ui.PlusDInfos}" />
+              <RadioButton Classes="chip" GroupName="previewChips" Content="{l:Tr Common.Movies}" IsChecked="True" />
+              <RadioButton Classes="chip" GroupName="previewChips" Content="{l:Tr Common.Series}" />
+            </StackPanel>
+          </StackPanel>
+          <Button Classes="cardButton" HorizontalAlignment="Stretch">
+            <Border Classes="tile" Padding="14">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource AccentSoft}">
+                  <TextBlock Classes="icon" Text="&#xE7F4;" FontSize="17" Foreground="{DynamicResource Accent}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="h3" Text="{l:Tr Ui.TvEnDirect}" />
+                  <TextBlock Classes="caption" Text="{l:Tr Ui.ToutesVosChaines}" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Button>
+          <TextBox Classes="search" Watermark="{l:Tr Studio.PreviewSearch}" />
+          <ProgressBar Value="62" Maximum="100" />
+          <StackPanel Spacing="2">
+            <TextBlock Classes="h2" Text="{l:Tr Studio.PreviewHeading}" />
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Studio.PreviewCaption}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

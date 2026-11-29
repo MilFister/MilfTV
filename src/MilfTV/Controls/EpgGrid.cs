@@ -42,7 +42,11 @@ public sealed class EpgGrid : Control
 
     private const double RowHeight = 62;
     private const double HeaderHeight = 42;
-    private const double ChannelWidth = 230;
+    private const double FullChannelWidth = 230;
+
+    /// <summary>Écran étroit (téléphone) : colonne des chaînes réduite au logo.</summary>
+    private double ChannelWidth => _compact ? 82 : FullChannelWidth;
+    private bool _compact;
     private const double PxPerMinute = 4.6;
     private const double TotalMinutes = 24 * 60 + 180; // de -1h à +26h
 
@@ -102,6 +106,11 @@ public sealed class EpgGrid : Control
     private void OnSourceChanged()
     {
         _scrollY = Math.Min(_scrollY, MaxScrollY);
+        ClampCursor();
+        // Curseur du clavier posé sur une chaîne dont le guide vient d'arriver : son programme est sélectionné.
+        if (IsKeyboardFocusWithin && Source is { } src && _cursorRow >= 0 && _cursorRow < src.Channels.Count
+            && ProgramAt(_cursorRow, _cursorTime) is { } p && !(SelectedProgram is { } sp && sp.ChannelKey == p.ChannelKey && sp.Start == p.Start))
+            ProgramClicked?.Invoke(src.Channels[_cursorRow], p);
         if (_firstLayout && Bounds.Width > 0)
         {
             _firstLayout = false;
@@ -113,6 +122,7 @@ public sealed class EpgGrid : Control
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        _compact = Views.Compact.Is(this);
         if (_firstLayout && e.NewSize.Width > 0 && Source is not null)
         {
             _firstLayout = false;
@@ -253,7 +263,7 @@ public sealed class EpgGrid : Control
         // ── colonne des chaînes
         ctx.FillRectangle(panel, new Rect(0, HeaderHeight, ChannelWidth, ViewHeight));
         ctx.FillRectangle(border, new Rect(ChannelWidth - 1, 0, 1, h));
-        DrawText(ctx, Source?.DayStart is { } ds ? TextNorm.DayLabel(ds) : "", new Point(16, 12), 13, text, ChannelWidth - 30, FontWeight.SemiBold);
+        DrawText(ctx, Source?.DayStart is { } ds ? TextNorm.DayLabel(ds) : "", new Point(_compact ? 10 : 16, 12), 13, text, ChannelWidth - (_compact ? 14 : 30), FontWeight.SemiBold);
         using (ctx.PushClip(new Rect(0, HeaderHeight, ChannelWidth, ViewHeight)))
         {
             for (int i = first; i <= last; i++)
@@ -277,9 +287,12 @@ public sealed class EpgGrid : Control
                 {
                     DrawText(ctx, ch.Initials, new Point(logoRect.X + 14, logoRect.Y + 11), 13, muted, 40, FontWeight.Bold);
                 }
-                if (ch.Number > 0)
-                    DrawText(ctx, ch.Number.ToString(CultureInfo.InvariantCulture), new Point(78, y + 12), 11, muted, 60);
-                DrawText(ctx, TextNorm.StripPrefix(ch.Name), new Point(78, ch.Number > 0 ? y + 27 : y + 21), 13.5, text, ChannelWidth - 92, FontWeight.Medium);
+                if (!_compact)
+                {
+                    if (ch.Number > 0)
+                        DrawText(ctx, ch.Number.ToString(CultureInfo.InvariantCulture), new Point(78, y + 12), 11, muted, 60);
+                    DrawText(ctx, TextNorm.StripPrefix(ch.Name), new Point(78, ch.Number > 0 ? y + 27 : y + 21), 13.5, text, ChannelWidth - 92, FontWeight.Medium);
+                }
                 ctx.FillRectangle(border, new Rect(8, y + RowHeight - 0.5, ChannelWidth - 16, 0.5));
             }
         }
@@ -412,17 +425,105 @@ public sealed class EpgGrid : Control
         if (_hover is not null) { _hover = null; InvalidateVisual(); }
     }
 
+    // ───────────── Clavier et télécommande : curseur de programme ─────────────
+
+    /// <summary>Rangée (chaîne) et instant du curseur : haut / bas changent de chaîne au même moment de la journée,
+    /// gauche / droite passent au programme précédent ou suivant, Entrée sélectionne puis lance.</summary>
+    private int _cursorRow = -1;
+    private DateTimeOffset _cursorTime;
+
+    protected override void OnGotFocus(GotFocusEventArgs e)
+    {
+        base.OnGotFocus(e);
+        if (_cursorRow >= 0 || Source is not { Channels.Count: > 0 } src) return;
+        _cursorRow = Math.Clamp((int)(_scrollY / RowHeight), 0, src.Channels.Count - 1);
+        var now = DateTimeOffset.Now;
+        var viewStart = GridStart.AddMinutes(_scrollX / PxPerMinute);
+        var viewEnd = GridStart.AddMinutes((_scrollX + ViewWidth) / PxPerMinute);
+        _cursorTime = now >= viewStart && now < viewEnd ? now : viewStart.AddMinutes(20);
+        SelectCursor();
+    }
+
+    private EpgProgram? ProgramAt(int row, DateTimeOffset t) =>
+        Source?.GetPrograms(Source.Channels[row]) is { } list ? list.FirstOrDefault(p => p.Start <= t && t < p.End) : null;
+
+    /// <summary>Programme sous le curseur : sélectionné (fiche au-dessus de la grille) et rendu visible.</summary>
+    private void SelectCursor()
+    {
+        if (Source is not { } src || _cursorRow < 0 || _cursorRow >= src.Channels.Count) return;
+        var top = _cursorRow * RowHeight;
+        if (top < _scrollY) _scrollY = top;
+        else if (top + RowHeight > _scrollY + ViewHeight) _scrollY = Math.Min(MaxScrollY, top + RowHeight - ViewHeight);
+        src.EnsureLoaded(_cursorRow, _cursorRow);
+        if (ProgramAt(_cursorRow, _cursorTime) is { } p)
+        {
+            var x1 = (p.Start - GridStart).TotalMinutes * PxPerMinute;
+            var x2 = (p.End - GridStart).TotalMinutes * PxPerMinute;
+            if (x1 < _scrollX) _scrollX = Math.Clamp(x1 - 24, 0, MaxScrollX);
+            else if (x2 > _scrollX + ViewWidth) _scrollX = Math.Clamp(Math.Min(x1 - 24, x2 - ViewWidth + 24), 0, MaxScrollX);
+            ProgramClicked?.Invoke(src.Channels[_cursorRow], p);
+        }
+        InvalidateVisual();
+    }
+
+    /// <summary>Liste de chaînes ou journée changée (catégorie, jour) : le curseur du clavier reste dans la grille affichée.
+    /// Sans cela, il pouvait désigner une ligne qui n'existe plus (erreur à la touche suivante) ou une heure d'un autre jour.</summary>
+    private void ClampCursor()
+    {
+        if (Source is not { Channels.Count: > 0 } src) { _cursorRow = -1; return; }
+        if (_cursorRow >= src.Channels.Count) _cursorRow = src.Channels.Count - 1;
+        var start = GridStart;
+        var end = start.AddMinutes(TotalMinutes);
+        if (_cursorTime < start || _cursorTime >= end)
+        {
+            var now = DateTimeOffset.Now;
+            _cursorTime = now >= start && now < end ? now : start.AddMinutes(20);
+        }
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (Source is not { } src || src.Channels.Count == 0) return;
+        if (_cursorRow < 0) _cursorRow = 0;
+        ClampCursor();
         switch (e.Key)
         {
-            case Key.Down: _scrollY = Math.Clamp(_scrollY + RowHeight, 0, MaxScrollY); break;
-            case Key.Up: _scrollY = Math.Clamp(_scrollY - RowHeight, 0, MaxScrollY); break;
+            case Key.Down:
+            case Key.Up:
+                var row = _cursorRow + (e.Key == Key.Down ? 1 : -1);
+                // Première ou dernière chaîne : la touche sort de la grille (vers les choix au-dessus).
+                if (row < 0 || row >= src.Channels.Count) return;
+                _cursorRow = row;
+                SelectCursor();
+                break;
+            case Key.Right:
+            case Key.Left:
+                var programs = src.GetPrograms(src.Channels[_cursorRow]);
+                var current = ProgramAt(_cursorRow, _cursorTime);
+                EpgProgram? next = null;
+                if (programs is not null)
+                    next = e.Key == Key.Right
+                        ? programs.Where(p => p.Start >= (current?.End ?? _cursorTime)).OrderBy(p => p.Start).FirstOrDefault()
+                        : programs.Where(p => p.End <= (current?.Start ?? _cursorTime)).OrderByDescending(p => p.Start).FirstOrDefault();
+                // Sans programme de ce côté : demi-heure suivante ou précédente (guide incomplet) ; bord gauche : sortie.
+                var time = next is not null ? next.Start.AddMinutes(Math.Min(10, (next.End - next.Start).TotalMinutes / 2)) : _cursorTime.AddMinutes(e.Key == Key.Right ? 30 : -30);
+                if (time < GridStart || time > GridStart.AddMinutes(TotalMinutes)) return;
+                if (e.Key == Key.Left && next is null && current is null && (_cursorTime - GridStart).TotalMinutes * PxPerMinute <= _scrollX + 1) return;
+                _cursorTime = time;
+                SelectCursor();
+                break;
+            case Key.Enter:
+            case Key.Space:
+                var chosen = ProgramAt(_cursorRow, _cursorTime);
+                // Déjà sélectionné : on le lance (chaîne en direct, ou rattrapage selon le guide) ; sinon on le sélectionne.
+                if (chosen is not null && SelectedProgram is { } sp && sp.ChannelKey == chosen.ChannelKey && sp.Start == chosen.Start)
+                    ProgramActivated?.Invoke(src.Channels[_cursorRow], chosen);
+                else if (chosen is not null) ProgramClicked?.Invoke(src.Channels[_cursorRow], chosen);
+                else ProgramActivated?.Invoke(src.Channels[_cursorRow], null);
+                break;
             case Key.PageDown: _scrollY = Math.Clamp(_scrollY + ViewHeight, 0, MaxScrollY); break;
             case Key.PageUp: _scrollY = Math.Clamp(_scrollY - ViewHeight, 0, MaxScrollY); break;
-            case Key.Right: _scrollX = Math.Clamp(_scrollX + 30 * PxPerMinute, 0, MaxScrollX); break;
-            case Key.Left: _scrollX = Math.Clamp(_scrollX - 30 * PxPerMinute, 0, MaxScrollX); break;
             default: return;
         }
         e.Handled = true;

@@ -4,6 +4,50 @@
 
 All notable changes to MilfTV, newest first.
 
+## 1.0.0-beta.3
+
+*Released on 2026-11-29*
+
+Remote configuration: share your sources, profiles, history and lists between your devices, encrypted with a password. Complete themes and a theme studio: menu, background, fonts, effects, style sheet, and a home screen you arrange by drag and drop. Plus MilfTV on Android, for phones, tablets and TVs (Android TV, driven with the remote), casting to a Chromecast or DLNA TV, season and episode of your series on the home screen, and a link to the source code on GitHub.
+
+### New
+
+- Remote configuration (Settings › Data and about): share your IPTV sources, profiles, preferences, parental control, history, My List and favourites between your devices. It is kept wherever you like: a local or network folder (NAS, SMB share, mounted NFS), a folder synced by OneDrive, Google Drive or Dropbox, a WebDAV server (Nextcloud, Synology…), FTP/FTPS or SFTP (password or private key).
+- End-to-end encrypted with a password chosen when it is created, and asked every time MilfTV opens, once per device, or every 7 or 30 days, as you choose. Each device keeps a local copy, used when the storage does not respond, and changes made on several devices are merged.
+- Cast to a TV: in the player, the Cast button sends the channel, movie or episode to a Chromecast, a Google TV or a DLNA smart TV (Samsung, LG, Sony, Philips…) on the same network. MilfTV then acts as the remote: play, pause, skip, volume and resume where you left off. While casting, everything you start goes to the TV. On Windows and Android.
+- Android version for phones and tablets (Android 8.0 or later): the same catalogue, player, profiles, TV guide, recordings, casting and remote configuration as on Windows, in a touch interface with a bottom navigation bar. Video plays full screen in landscape, passwords are encrypted with the Android Keystore, and backup and restore use the system file picker. The APK is installed from the project's Releases page.
+- Android TV version: a separate app designed for the remote, installed alongside the phone version with its own data. It appears in the TV's app row; the side menu expands when you go back to it, the selected item is clearly highlighted, and the arrow keys move through rows, grids, detail pages and the guide. In the player, with the controls hidden: Left rewinds 10 s, Right skips ahead 30 s, Up and Down change live channel, OK shows the controls; Back first closes panels and controls, then the player. The source and the profile are chosen in a remote-friendly window.
+- Program guide with the keyboard and the remote: Up and Down change channel, Left and Right move to the previous or next program, Enter selects the program and, pressed again, starts the channel if it is on now.
+- Eleven interface styles (Settings › Appearance and language › Theme): Cinema, Glass, Constellation, Horizon, Neon, Electric, Citrus, Studio, Mosaic, Retro and Paper. Each one changes much more than colours: menu position (on the left, icons only or at the top), gradient background, fonts, poster hover effects and home layout. Some take after the general look of the big video platforms, under their own names and colours; Mosaic, Retro and Paper show what else a theme can do.
+- Theme studio: build a complete theme, tab by tab — colours of the dark and light versions, fonts and interface size, background (gradient or embedded image, darkened and blurred), effects (hover, shadows, animations), menu (position, order, names, hidden entries) — with a live preview across the whole app. To go further, a CSS-like style sheet adjusts every element (posters, banner, buttons, menu…), with a built-in reference, examples to insert and errors reported line by line. Export the theme to a .milftv-theme file, import other people's themes and share your creations on MilfTV's GitHub page.
+- Your own home screen: “Customize home” turns the home screen into a grid of blocks you move by drag and drop, with the mouse or a finger. Place blocks side by side and set their width, add or remove them (spotlight, continue watching, series in progress, My list, suggestions, favourite or recent channels, new arrivals, shortcuts…) and choose for each one its title, cards (posters, wide or small), size and layout (row or grid). The layout is saved in the theme and travels with it.
+- Series in progress: the home screen shows where you are — “S2 · E5” on the poster, “Season 2 · Episode 5” below it, with the time left or “Episode finished” — in Continue watching as well as in Your series in progress.
+- Smooth theme changes: switching between the dark and light themes, and changing the colour theme, now cross-fade instead of switching abruptly. No fade when animation effects are turned off in Windows.
+- Link to the MilfTV source code on GitHub in Settings › Data and about.
+- Watched at a glance: on detail pages, the check box of a watched movie turns green, as do the buttons of a series, season or episode marked as watched. With a green theme (Emerald…), it is exactly the theme's green.
+- Previous channel and channel numbers: the Z key (or the new player button) takes you back to the channel you were watching just before, and typing a number on the keyboard or the remote switches to that channel ("No channel number 99" if there is none).
+- Movies and series: a new "In progress" filter, next to "Watched" and "Not watched yet", to find what you started but did not finish.
+- Android: HLS streams can be recorded too, from the player or the TV guide, including AES-128 encrypted ones, in the quality chosen in Settings › Recordings. DRM-protected streams, fMP4 segments and streams with separate audio cannot: a message explains why.
+
+### Fixes
+
+- Much smoother navigation, especially with a large catalog: pages you have already opened (Home, Movies, Series, Live TV, TV Guide, Settings) reappear at once instead of being rebuilt, posters are about 5 times lighter, home rows only create the visible thumbnails, scrolling the movie and series grid no longer stutters, and searching within a list waits until you stop typing. On Windows, the app code is now precompiled: the window is ready twice as fast at startup.
+- Under posters in rows (home screen, detail pages), the last line of text — year, season and episode, time left — is no longer cut off.
+- You can move the window by grabbing anywhere in the top bar, not just the logo, as during playback; a double-click maximizes or restores it.
+- Android: the player's back arrow now closes the video. It used to leave it frozen on screen with no controls, and the app had to be force-closed.
+- Player: the top and bottom bars and the pointer now hide reliably when the mouse stops moving, in full screen as in a window (they could stay visible for the whole playback). The delay is set in Settings › Playback and video (3 s by default); they stay visible while the pointer rests on a button.
+- Android: backup and restore now work (choosing the file did nothing), as does choosing an M3U playlist stored on the device; recordings can be played back.
+- Android TV: during playback, pressing Back no longer closes both the video and the page. On phones and TVs, going back to the system home screen always pauses playback, even while loading.
+- Security: the certificate of https streams is now verified, on Windows and Android (a source set to accept an invalid certificate keeps that choice). A tampered backup or remote configuration can no longer make the app contact a network share, delete a file or crash with a malformed theme.
+- TV guide with the keyboard and remote: no more error after changing category or day. Pages you leave now release their resources: less background work after moving around.
+- Remote configuration: an older copy put back in the storage is refused (it would have brought back the old parental PIN and profiles), and the file can no longer loosen the password rule. History, My List and favourites coming from another device show up at once, without restarting.
+- Player, home screen and recordings: after a quick channel change, the programme shown is the one of the channel you are watching; the home screen updates without rebuilding everything (smoother); Cancel stops a recording started from the player, and a cancellation is no longer marked as a failure.
+- Android: recordings keep going with the app in the background or the screen off (a "Recording" notification is shown), and recording from the player finally writes a file (MPEG-TS and HLS streams). Video pauses during a call, when another app takes the sound or when headphones are unplugged. Back first closes an open menu, and live pause gets its full configured length.
+- Android: compatible with Android 16 devices that use 16 KB memory pages (updated drawing library, as Google Play requires).
+- Security, continued: with SFTP, the server key fingerprint is shown on first contact and must be confirmed before the password is sent; in passive FTP, MilfTV only connects to the server's address; TV discovery ignores answers pointing to another device or to an address outside the local network; a password-protected backup also encrypts server addresses; an oversized background or avatar image is refused.
+- Android: when saved passwords can no longer be decrypted (data copied from another device, encryption key reset), MilfTV says so, so you can enter them again; the app's data is excluded from Google backup and from transfer to a new device, where it would be unreadable; "Component licences" opens in Settings › Data and about; the "Folder" storage of the remote configuration, unusable on Android, is no longer offered.
+- Player and casting: when the video is stopped from the TV, the casting bar goes away and the position is saved (marked as watched only near the end); "Are you still watching?" no longer stays on screen when another video opens; in English, dates follow the English order (Monday, March 3).
+
 ## 1.0.0-beta.2
 
 *Released on 2026-11-24*

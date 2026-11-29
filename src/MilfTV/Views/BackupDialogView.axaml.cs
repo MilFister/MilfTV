@@ -31,15 +31,28 @@ public partial class BackupDialogView : UserControl
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Loc.T("Backup.CreateTitle"),
-            SuggestedFileName = vm.SuggestedFileName,
+            // Sans extension : le sélecteur l'ajoute (DefaultExtension), sinon Android la double (« .milftv-backup.milftv-backup »).
+            SuggestedFileName = Path.GetFileNameWithoutExtension(vm.SuggestedFileName),
             DefaultExtension = Backup.Extension.TrimStart('.'),
             ShowOverwritePrompt = true,
             FileTypeChoices = new[] { BackupType },
         });
-        if (file?.TryGetLocalPath() is { } path)
+        if (file is null) return;
+        if (file.TryGetLocalPath() is { } path)
         {
             if (!path.EndsWith(Backup.Extension, StringComparison.OrdinalIgnoreCase)) path += Backup.Extension;
             await vm.CreateAsync(path);
+        }
+        else
+        {
+            // Android : le sélecteur rend une adresse sans chemin ; la sauvegarde est faite dans les données de l'appli
+            // puis recopiée dans le fichier choisi.
+            var temp = Path.Combine(PickedFiles.ImportFolder, "sauvegarde" + Backup.Extension);
+            await vm.CreateAsync(temp, file.Name, async p =>
+            {
+                try { await PickedFiles.CopyToAsync(p, file); }
+                finally { try { File.Delete(p); } catch { /* sans importance */ } }
+            });
         }
     }
 
@@ -63,6 +76,19 @@ public partial class BackupDialogView : UserControl
             SuggestedStartLocation = start,
             FileTypeFilter = new[] { BackupType, FilePickerFileTypes.All },
         });
-        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await vm.LoadAsync(path);
+        if (files.Count == 0) return;
+        try
+        {
+            // Android : copie locale du fichier choisi (adresse content:// sans chemin).
+            await vm.LoadAsync(await PickedFiles.LocalPathAsync(files[0], MaxBackupBytes));
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Restauration : lecture du fichier choisi impossible : " + Log.Describe(ex));
+            vm.Error = Loc.T("Backup.Failed", ex.GetBaseException().Message);
+        }
     }
+
+    /// <summary>Taille maximale d'une sauvegarde copiée depuis le sélecteur (historique, avatars et réglages : bien moins).</summary>
+    private const long MaxBackupBytes = 512L * 1024 * 1024;
 }

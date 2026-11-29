@@ -8,6 +8,39 @@
              x:Class="MilfTV.Views.SeriesDetailView"
              x:DataType="vm:SeriesDetailViewModel">
   <UserControl.Styles>
+    <!-- Valeurs posées par style (et non dans les éléments) pour que l'écran étroit puisse les changer. -->
+    <Style Selector="StackPanel#DetailRoot">
+      <Setter Property="Margin" Value="40,8,40,40" />
+      <Setter Property="Spacing" Value="28" />
+    </Style>
+    <Style Selector="Border#PosterBox">
+      <Setter Property="Width" Value="230" />
+      <Setter Property="Height" Value="345" />
+    </Style>
+    <Style Selector="StackPanel#InfoPanel">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="40,6,0,0" />
+    </Style>
+    <!-- Écran étroit : affiche centrée au-dessus des informations, marges et titre réduits. -->
+    <Style Selector=":is(Control).compact StackPanel#DetailRoot">
+      <Setter Property="Margin" Value="16,4,16,28" />
+      <Setter Property="Spacing" Value="24" />
+    </Style>
+    <Style Selector=":is(Control).compact Border#PosterBox">
+      <Setter Property="Width" Value="170" />
+      <Setter Property="Height" Value="255" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Control).compact StackPanel#InfoPanel">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="0,20,0,0" />
+    </Style>
+    <Style Selector=":is(Control).compact TextBlock.display">
+      <Setter Property="FontSize" Value="27" />
+    </Style>
     <Style Selector="ListBox.seasons > ListBoxItem">
       <Setter Property="Padding" Value="16,8" />
       <Setter Property="CornerRadius" Value="18" />
@@ -62,22 +95,22 @@
     </Panel>
 
     <ScrollViewer>
-      <StackPanel Margin="40,8,40,40" Spacing="28">
-        <Button Classes="flat" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="10,6" Margin="-10,0,0,0">
+      <StackPanel x:Name="DetailRoot">
+        <Button Classes="flat wideOnly" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="10,6" Margin="-10,0,0,0">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock Classes="icon" Text="&#xE72B;" FontSize="13" />
             <TextBlock Text="{l:Tr Ui.Retour}" />
           </StackPanel>
         </Button>
 
-        <Grid ColumnDefinitions="230,*">
-          <Border Width="230" Height="345" CornerRadius="18" ClipToBounds="True" Background="{DynamicResource Placeholder}" BoxShadow="0 24 60 0 #77000000" VerticalAlignment="Top">
+        <Grid ColumnDefinitions="230,*" RowDefinitions="Auto,Auto">
+          <Border x:Name="PosterBox" CornerRadius="18" ClipToBounds="True" Background="{DynamicResource Placeholder}" BoxShadow="0 24 60 0 #77000000" VerticalAlignment="Top">
             <Panel>
               <TextBlock Text="{Binding Series.Initials}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource PlaceholderText}" HorizontalAlignment="Center" VerticalAlignment="Center" />
               <Image img:ImageLoader.Source="{Binding Poster}" img:ImageLoader.DecodeWidth="460" Stretch="UniformToFill" />
             </Panel>
           </Border>
-          <StackPanel Grid.Column="1" Margin="40,6,0,0" Spacing="14">
+          <StackPanel x:Name="InfoPanel" Spacing="14">
             <TextBlock Classes="display" Text="{Binding DisplayTitle}" TextWrapping="Wrap" />
             <WrapPanel Orientation="Horizontal">
               <Border Classes="badge" Background="#33FFD24D" Margin="0,0,10,6" IsVisible="{Binding RatingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -120,7 +153,7 @@
                 </StackPanel>
               </Button>
               <!-- Toute la série vue / non vue -->
-              <Button Classes="soft" Command="{Binding ToggleSeriesWatchedCommand}" IsVisible="{Binding HasSeasons}" Padding="18,12" Margin="0,0,12,10">
+              <Button Classes="soft" Classes.watched="{Binding SeriesWatched}" Command="{Binding ToggleSeriesWatchedCommand}" IsVisible="{Binding HasSeasons}" Padding="18,12" Margin="0,0,12,10">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <TextBlock Classes="icon" Text="&#xE73E;" FontSize="14" />
                   <TextBlock Text="{l:Tr Vod.MarkSeriesWatched}" IsVisible="{Binding !SeriesWatched}" />
@@ -151,7 +184,7 @@
             </ListBox.ItemTemplate>
           </ListBox>
             <!-- Saison affichée vue / non vue -->
-            <Button Grid.Column="1" Classes="flat" Command="{Binding ToggleSeasonWatchedCommand}" Padding="12,8" Margin="12,0,0,0" VerticalAlignment="Top">
+            <Button Grid.Column="1" Classes="flat" Classes.watched="{Binding SeasonWatched}" Command="{Binding ToggleSeasonWatchedCommand}" Padding="12,8" Margin="12,0,0,0" VerticalAlignment="Top">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Classes="icon" Text="&#xE73E;" FontSize="13" />
                 <TextBlock Text="{l:Tr Vod.MarkSeasonWatched}" IsVisible="{Binding !SeasonWatched}" />
@@ -192,7 +225,7 @@
                         <TextBlock Text="{Binding DisplayTitle}" Classes="h3" FontSize="16" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Plot}" Classes="muted" FontSize="13.5" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" LineHeight="20" />
                       </StackPanel>
-                      <Button Grid.Column="2" Classes="icon" VerticalAlignment="Center" ToolTip.Tip="{l:Tr Ui.MarquerCommeVuNonVu}"
+                      <Button Grid.Column="2" Classes="icon" Classes.watched="{Binding IsWatched}" VerticalAlignment="Center" ToolTip.Tip="{l:Tr Ui.MarquerCommeVuNonVu}"
                               Command="{ReflectionBinding $parent[UserControl].DataContext.ToggleWatchedCommand}" CommandParameter="{Binding}">
                         <TextBlock Classes="icon" Text="&#xE73E;" FontSize="14" />
                       </Button>

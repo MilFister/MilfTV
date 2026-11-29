@@ -34,6 +34,9 @@ public class Rail : Grid
     private static readonly Cursor DragCursor = new(StandardCursorType.SizeWestEast);
 
     private readonly ScrollViewer _scroller;
+    /// <summary>Marge intérieure autour du contenu, dans le défileur. (La marge propre du ScrollViewer n'est pas comptée
+    /// dans sa mesure quand le défilement vertical est coupé : le bas des cartes, titre et sous-titre, était rogné.)</summary>
+    private readonly Border _pad = new();
     private readonly Button _left;
     private readonly Button _right;
 
@@ -81,13 +84,14 @@ public class Rail : Grid
         var content = Children.FirstOrDefault(c => c != _scroller && c != _left && c != _right);
         if (content is null) return;
         Children.Remove(content);
-        _scroller.Content = content;
+        _pad.Child = content;
+        _scroller.Content = _pad;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ScrollPaddingProperty) _scroller.Padding = ScrollPadding;
+        if (change.Property == ScrollPaddingProperty) _pad.Padding = ScrollPadding;
         // État de survol tenu par Avalonia (les événements Entered/Exited se décalent autour d'une capture du pointeur).
         else if (change.Property == IsPointerOverProperty) UpdateArrows();
     }

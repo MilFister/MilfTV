@@ -54,7 +54,12 @@ public sealed partial class M3uProvider : IProvider
         {
             if (src.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
                 src = new Uri(src).LocalPath;
-            if (File.Exists(src))
+            // Partage réseau (\\serveur\…, file://serveur/…) : refusé avant toute vérification d'existence, qui ferait
+            // envoyer par Windows l'empreinte du mot de passe du compte au serveur (source reçue d'une sauvegarde partagée
+            // ou d'une configuration distante). Un partage auquel on a attribué une lettre de lecteur reste accepté.
+            if (src.StartsWith(@"\\", StringComparison.Ordinal) || src.StartsWith("//", StringComparison.Ordinal))
+                throw new ProviderException(Loc.T("M3u.NetworkPath"));
+            if (PathSafety.IsLocalFile(src) && File.Exists(src))
                 return await File.ReadAllTextAsync(src, ct).ConfigureAwait(false);
             if (!src.Contains("://")) throw new ProviderException(Loc.T("M3u.FileNotFound", src));
             return await Http.GetStringAsync(Http.ForSource(Source), src, Source.UserAgent, timeout, ct).ConfigureAwait(false);

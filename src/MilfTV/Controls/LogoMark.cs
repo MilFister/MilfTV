@@ -63,6 +63,7 @@ public sealed class LogoMark : Control
     }
 }
 
+#if !ANDROID
 /// <summary>Génère l'icône .ico de l'application à partir du logo (mode développeur : --make-icon chemin.ico).</summary>
 public static class IconMakerImpl
 {
@@ -105,3 +106,4 @@ public static class IconMakerImpl
         Log.Info("Icône générée : " + output);
     }
 }
+#endif

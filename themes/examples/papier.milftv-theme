@@ -1,0 +1,95 @@
+{
+  "format": "milftv-theme",
+  "version": 2,
+  "name": "Papier",
+  "author": "MilfTV",
+  "radius": 4,
+  "light": {
+    "background": "#F5F1E8",
+    "surface": "#FFFDF8",
+    "text": "#24201A",
+    "accent": "#B4432C"
+  },
+  "typography": {
+    "display": "Georgia, serif",
+    "zoom": 100
+  },
+  "effects": {
+    "hover": "outline",
+    "shadows": false,
+    "motion": "normal"
+  },
+  "nav": {
+    "position": "top",
+    "items": []
+  },
+  "home": {
+    "blocks": [
+      {
+        "type": "greeting",
+        "line": 0,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "hero",
+        "line": 1,
+        "span": 12,
+        "showTitle": true,
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "continue",
+        "line": 2,
+        "span": 12,
+        "showTitle": true,
+        "card": "wide",
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recommended",
+        "line": 3,
+        "span": 12,
+        "showTitle": true,
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentmovies",
+        "line": 4,
+        "span": 12,
+        "showTitle": true,
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "recentseries",
+        "line": 5,
+        "span": 12,
+        "showTitle": true,
+        "size": "s",
+        "arrange": "rail",
+        "max": 30
+      },
+      {
+        "type": "shortcuts",
+        "line": 6,
+        "span": 12,
+        "showTitle": true,
+        "size": "m",
+        "arrange": "rail",
+        "max": 30
+      }
+    ]
+  },
+  "css": "hero-title { font-weight: normal; font-size: 44; }\ntitle, heading { font-weight: normal; }\ncard { radius: 2; }\ntopbar { border-width: 0 0 1 0; border-color: border; }"
+}

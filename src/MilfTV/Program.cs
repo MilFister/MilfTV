@@ -54,7 +54,7 @@ internal static class Program
             Log.Warn("Tâche non observée : " + e.Exception.GetBaseException().Message);
             e.SetObserved();
         };
-        Log.Info($"Démarrage de MilfTV {AppVersion.Display}");
+        Log.Info($"Démarrage de MilfTV {AppVersion.DisplayWithBuild}");
         // Restauration d'une sauvegarde préparée avant le redémarrage : avant toute lecture des réglages et données.
         Backup.ApplyPendingRestore();
         // Lus dès maintenant : le mode de composition de la fenêtre se choisit avant son ouverture.

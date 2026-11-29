@@ -20,6 +20,10 @@ public sealed partial class GuideViewModel : ViewModelBase, IEpgGridSource
     private readonly MainViewModel _main;
     private readonly Dictionary<string, List<EpgProgram>> _cache = new();
     private readonly HashSet<string> _loaded = new();
+    /// <summary>Chaînes dont les programmes sont en cours de lecture en arrière-plan.</summary>
+    private readonly HashSet<string> _pending = new();
+    /// <summary>Change à chaque vidage du cache (autre jour, autre source) : une lecture d'avant est abandonnée.</summary>
+    private int _cacheGeneration;
 
     public GuideViewModel(MainViewModel main)
     {
@@ -139,11 +143,18 @@ public sealed partial class GuideViewModel : ViewModelBase, IEpgGridSource
     {
         _cache.Clear();
         _loaded.Clear();
+        _pending.Clear();
+        _cacheGeneration++;
     }
 
     public IReadOnlyList<EpgProgram>? GetPrograms(LiveChannel ch) =>
-        ch.EpgKey is { } k && _cache.TryGetValue(k, out var l) ? l : (ch.EpgKey is { } k2 && _loaded.Contains(k2) ? Array.Empty<EpgProgram>() : null);
+        ch.EpgKey is not { } k ? null
+        : _cache.TryGetValue(k, out var l) ? l
+        : _loaded.Contains(k) && !_pending.Contains(k) ? Array.Empty<EpgProgram>() : null;
 
+    /// <summary>Programmes des lignes visibles (et des 10 autour) lus en arrière-plan : la grille les demande pendant son
+    /// dessin, et la lecture de la base sur le fil de l'interface faisait saccader le défilement. La grille est redessinée
+    /// à leur arrivée (Changed).</summary>
     public void EnsureLoaded(int firstRow, int lastRow)
     {
         var src = Lib.Source;
@@ -154,17 +165,23 @@ public sealed partial class GuideViewModel : ViewModelBase, IEpgGridSource
         for (int i = firstRow; i <= lastRow; i++)
             if (Channels[i].EpgKey is { } k && _loaded.Add(k)) keys.Add(k);
         if (keys.Count == 0) return;
-        try
+        _pending.UnionWith(keys);
+        var generation = _cacheGeneration;
+        var from = DayStart.AddHours(-3);
+        var to = DayStart.AddHours(27);
+        _ = Task.Run(() => Lib.Epg.GetPrograms(src.Id, keys, from, to).ToList()).ContinueWith(t =>
         {
-            var from = DayStart.AddHours(-3);
-            var to = DayStart.AddHours(27);
-            foreach (var (k, list) in Lib.Epg.GetPrograms(src.Id, keys, from, to)) _cache[k] = list;
-        }
-        catch (Exception ex)
-        {
-            Log.Warn("Guide : " + ex.Message);
-            foreach (var k in keys) _loaded.Remove(k);
-        }
+            if (generation != _cacheGeneration) return;
+            foreach (var k in keys) _pending.Remove(k);
+            if (t.IsCompletedSuccessfully)
+                foreach (var (k, list) in t.Result) _cache[k] = list;
+            else
+            {
+                Log.Warn("Guide : " + t.Exception?.GetBaseException().Message);
+                foreach (var k in keys) _loaded.Remove(k);
+            }
+            Changed?.Invoke();
+        }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     public void Select(LiveChannel ch, EpgProgram p)

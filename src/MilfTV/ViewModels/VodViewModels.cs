@@ -44,6 +44,8 @@ public sealed partial class VodBrowserViewModel : ViewModelBase
         WatchFilterOptions = new[]
         {
             new SortOption { Key = "all", Label = Loc.T("Vod.WatchAll") },
+            // Commencés et pas terminés : pour reprendre un film ou une série laissés en route.
+            new SortOption { Key = "inprogress", Label = Loc.T("Vod.WatchInProgress") },
             new SortOption { Key = "unwatched", Label = Loc.T(movie ? "Vod.WatchUnseen.Movie" : "Vod.WatchUnseen.Series") },
             new SortOption { Key = "watched", Label = Loc.T(movie ? "Vod.WatchSeen.Movie" : "Vod.WatchSeen.Series") },
         };
@@ -91,6 +93,7 @@ public sealed partial class VodBrowserViewModel : ViewModelBase
 
     private void Reload()
     {
+        using var measure = Perf.Measure("Films/séries : rechargement");
         var c = Lib.Catalog;
         var previous = SelectedCategory?.Id;
         _allCategories = new List<Category> { _all, _recent, _fav };
@@ -178,10 +181,19 @@ public sealed partial class VodBrowserViewModel : ViewModelBase
 
     /// <summary>Déjà vu : film terminé, ou série vue en entier ou dont au moins un épisode a été regardé ou commencé.</summary>
     private static bool Seen(CatalogItem x) => x.IsWatched || (x is Series && x.IsInProgress);
-    partial void OnFilterChanged(string value) => ApplyFilter();
+    private IDisposable? _filterDelay;
+
+    /// <summary>Recherche dans la liste : filtrée une fois la frappe posée (150 ms), pas à chaque touche (tout le catalogue
+    /// est relu et la grille reconstruite).</summary>
+    partial void OnFilterChanged(string value)
+    {
+        _filterDelay?.Dispose();
+        _filterDelay = Avalonia.Threading.DispatcherTimer.RunOnce(ApplyFilter, TimeSpan.FromMilliseconds(150));
+    }
 
     private void ApplyFilter()
     {
+        using var measure = Perf.Measure("Films/séries : filtrage");
         var cat = SelectedCategory ?? _all;
         IEnumerable<CatalogItem> q = cat.Id switch
         {
@@ -195,6 +207,7 @@ public sealed partial class VodBrowserViewModel : ViewModelBase
         {
             "watched" => q.Where(Seen),
             "unwatched" => q.Where(x => !Seen(x)),
+            "inprogress" => q.Where(x => !x.IsWatched && (x.IsInProgress || x.WatchProgress > 0)),
             _ => q,
         };
         var tokens = TextNorm.Tokens(Filter);
@@ -382,7 +395,7 @@ public abstract partial class DetailViewModelBase : ViewModelBase
         // Bande-annonce : identifiant TMDB gardé pour chercher la version dans la langue du profil à l'ouverture ;
         // la clé du fournisseur peut être une URL complète.
         _trailerTmdbId = d?.TmdbId ?? provider?.TmdbId ?? _trailerTmdbId;
-        TrailerKey = FirstNonEmpty(d?.TrailerYoutubeKey, Controls.TrailerHost.ParseYoutubeId(provider?.TrailerYoutubeKey), null);
+        TrailerKey = FirstNonEmpty(d?.TrailerYoutubeKey, Core.YoutubeIds.Parse(provider?.TrailerYoutubeKey), null);
         var year = d?.Year ?? provider?.Year ?? fallbackYear;
         var runtime = d?.RuntimeMinutes ?? provider?.RuntimeMinutes;
         MetaLine = string.Join("  ·  ", new[]
@@ -439,10 +452,13 @@ public sealed partial class MovieDetailViewModel : DetailViewModelBase
     [ObservableProperty] private string _playLabel = Loc.T("Vod.Play");
     [ObservableProperty] private bool _canRestart;
     [ObservableProperty] private double _resumeProgress;
+    /// <summary>Bulle du bouton coche : marquer comme vu, ou comme non vu (case verte).</summary>
+    [ObservableProperty] private string _watchedTip = Loc.T("Ui.MarquerCommeVu");
     public bool HasSimilar => Similar.Count > 0;
 
     private void RefreshResume()
     {
+        WatchedTip = Loc.T(Movie.IsWatched ? "Vod.MarkUnwatched" : "Ui.MarquerCommeVu");
         var w = Lib.GetWatch(Movie.Key);
         if (w is { Watched: false, Position: > 30 })
         {

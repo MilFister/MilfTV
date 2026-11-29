@@ -289,7 +289,9 @@ public sealed class AccountInfo
 }
 
 /// <summary>Ce dont le lecteur a besoin pour ouvrir un flux.</summary>
-public sealed record PlaybackInfo(string Url, string? UserAgent = null, string? Referrer = null);
+/// <summary>Adresse de lecture. HlsUrl : variante HLS du même flux (direct Xtream en .m3u8), pour les appareils de
+/// diffusion qui ne lisent pas le MPEG-TS brut (Chromecast).</summary>
+public sealed record PlaybackInfo(string Url, string? UserAgent = null, string? Referrer = null, string? HlsUrl = null);
 
 /// <summary>Catalogue complet d'une source.</summary>
 public sealed class Catalog

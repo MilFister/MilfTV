@@ -1,0 +1,82 @@
+<UserControl xmlns:l="using:MilfTV.Localization"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:ctl="using:MilfTV.Controls"
+             xmlns:img="using:MilfTV.Images"
+             x:Class="MilfTV.Views.CastBar"
+             x:DataType="vm:CastViewModel">
+  <!-- Télécommande de la diffusion en cours (Chromecast, téléviseur DLNA). -->
+  <Border Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="16,10,12,10">
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Width="46" Height="46" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+          <Panel>
+            <TextBlock Classes="icon" Text="&#xEC15;" FontSize="20" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsVisible="{Binding ImageUrl, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            <!-- Affiche (film, série) recadrée ; logo de chaîne entier. -->
+            <Image img:ImageLoader.Source="{Binding ImageUrl}" img:ImageLoader.DecodeWidth="120" Stretch="UniformToFill" IsVisible="{Binding !IsLive}" />
+            <Image img:ImageLoader.Source="{Binding ImageUrl}" img:ImageLoader.DecodeWidth="120" Stretch="Uniform" Margin="5" IsVisible="{Binding IsLive}" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Padding="0,0,0,2" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Classes="icon" Text="&#xEC15;" FontSize="12" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+            <TextBlock Classes="caption" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Arc Classes="spinner small" IsVisible="{Binding IsBusy}" Margin="0,0,6,0" VerticalAlignment="Center" />
+          <!-- Écran étroit : sans les sauts de 10 et 30 s (la barre de progression reste). -->
+          <Panel Classes="wideOnly">
+            <Button Classes="icon" Command="{Binding SeekByCommand}" CommandParameter="-10" IsVisible="{Binding CanSeek}" ToolTip.Tip="{l:Tr Ui.ReculerDe10S}">
+              <TextBlock Classes="icon" Text="&#xED3C;" />
+            </Button>
+          </Panel>
+          <Button Classes="icon" Command="{Binding TogglePauseCommand}" ToolTip.Tip="{l:Tr Cast.PlayPause}">
+            <Panel>
+              <TextBlock Classes="icon" Text="&#xE769;" IsVisible="{Binding IsPlaying}" />
+              <TextBlock Classes="icon" Text="&#xE768;" IsVisible="{Binding !IsPlaying}" />
+            </Panel>
+          </Button>
+          <Panel Classes="wideOnly">
+            <Button Classes="icon" Command="{Binding SeekByCommand}" CommandParameter="30" IsVisible="{Binding CanSeek}" ToolTip.Tip="{l:Tr Ui.AvancerDe30S}">
+              <TextBlock Classes="icon" Text="&#xED3D;" />
+            </Button>
+          </Panel>
+          <Button Classes="icon" IsVisible="{Binding HasVolume}" ToolTip.Tip="{l:Tr Cast.Volume}">
+            <TextBlock Classes="icon" Text="&#xE767;" />
+            <Button.Flyout>
+              <Flyout Placement="Top">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="icon" Command="{Binding VolumeStepCommand}" CommandParameter="-5">
+                    <TextBlock Text="−" FontSize="18" FontWeight="SemiBold" />
+                  </Button>
+                  <TextBlock Text="{Binding Volume, StringFormat={}{0:0} %}" MinWidth="52" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  <Button Classes="icon" Command="{Binding VolumeStepCommand}" CommandParameter="5">
+                    <TextBlock Classes="icon" Text="&#xE710;" />
+                  </Button>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Classes="icon" Command="{Binding StopCommand}" ToolTip.Tip="{l:Tr Cast.Stop}">
+            <TextBlock Classes="icon" Text="&#xE71A;" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Progression (films et épisodes) -->
+      <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding CanSeek}">
+        <TextBlock Classes="caption" Text="{Binding PositionText}" VerticalAlignment="Center" MinWidth="44" />
+        <ctl:SeekBar x:Name="Seek" Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}"
+                     Fill="{DynamicResource Accent}" Margin="8,0" />
+        <TextBlock Grid.Column="2" Classes="caption" Text="{Binding DurationText}" VerticalAlignment="Center" MinWidth="44" TextAlignment="Right" />
+      </Grid>
+
+      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Danger}" FontSize="13" TextWrapping="Wrap"
+                 IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+  </Border>
+</UserControl>

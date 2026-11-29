@@ -134,6 +134,9 @@ public sealed partial class MainViewModel
         if (Player.IsOpen) Player.Close();
         if (!same) Lib.ParentalUnlocked = false;
 
+        // Pages de l'ancien profil abandonnées avant le changement : sinon elles se rechargeaient toutes (événements du
+        // profil) juste avant d'être jetées.
+        DropPages();
         await Lib.SetProfileAsync(p);
         ProfileOverlay = null;
         _profileSwitching = true;

@@ -12,7 +12,7 @@
       <Setter Property="Background" Value="{DynamicResource Surface}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="CornerRadius" Value="{DynamicResource PanelRadius}" />
       <Setter Property="Padding" Value="22,16" />
     </Style>
     <Style Selector="TextBlock.group">
@@ -41,6 +41,11 @@
       <Setter Property="CornerRadius" Value="14" />
       <Setter Property="Width" Value="96" />
     </Style>
+    <!-- Écran étroit : trois couleurs par ligne. -->
+    <Style Selector=":is(Control).compact Button.swatch">
+      <Setter Property="Width" Value="78" />
+      <Setter Property="Padding" Value="4,10" />
+    </Style>
     <Style Selector="Button.swatch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
     </Style>
@@ -48,11 +53,54 @@
       <Setter Property="Height" Value="40" />
       <Setter Property="Margin" Value="0,1" />
     </Style>
+    <!-- Disposition posée par style (et non dans les éléments) pour que l'écran étroit puisse la changer. -->
+    <Style Selector="DockPanel#NavPane">
+      <Setter Property="Margin" Value="20,4,8,16" />
+    </Style>
+    <Style Selector="ScrollViewer#ContentScroll">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="StackPanel#ContentRoot">
+      <Setter Property="Margin" Value="20,4,32,40" />
+    </Style>
+    <!-- Écran étroit : la liste des rubriques, puis la rubrique choisie, chacune sur toute la largeur. -->
+    <Style Selector=":is(Control).compact DockPanel#NavPane">
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="Margin" Value="12,4,12,12" />
+    </Style>
+    <Style Selector=":is(Control).compact ScrollViewer#ContentScroll">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector=":is(Control).compact StackPanel#ContentRoot">
+      <Setter Property="Margin" Value="14,0,14,28" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid#SettingsRoot.sectionOpen DockPanel#NavPane">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid#SettingsRoot:not(.sectionOpen) ScrollViewer#ContentScroll">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Control).compact Border.section">
+      <Setter Property="Padding" Value="16,12" />
+    </Style>
+    <!-- Écran étroit : le contrôle d'une ligne de réglage laisse de la place à son libellé. -->
+    <Style Selector=":is(Control).compact Grid.setting > StackPanel:nth-child(1)">
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid.setting > :is(Control):nth-child(2)">
+      <Setter Property="MaxWidth" Value="215" />
+    </Style>
+    <Style Selector=":is(Control).compact Grid.setting ToggleButton.chip, :is(Control).compact Grid.setting RadioButton.chip">
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector=":is(Control).compact Button.nav">
+      <Setter Property="Height" Value="48" />
+    </Style>
   </UserControl.Styles>
-
-  <Grid ColumnDefinitions="268,*">
+  <Grid x:Name="SettingsRoot" ColumnDefinitions="268,*" Classes.sectionOpen="{Binding CompactShowsSection}">
     <!-- ═══════════ Menu des sections ═══════════ -->
-    <DockPanel Margin="20,4,8,16">
+    <DockPanel x:Name="NavPane">
       <TextBlock DockPanel.Dock="Top" Classes="h1" Text="{l:Tr Ui.Parametres}" Margin="6,0,0,14" />
       <TextBox DockPanel.Dock="Top" Text="{Binding NavFilter}" Watermark="{l:Tr Settings.Search}" Margin="0,0,0,16">
         <TextBox.InnerLeftContent>
@@ -99,15 +147,22 @@
           </ItemsControl>
           <!-- Numéro de version : ouvre les notes de version -->
           <Button Classes="flat" Padding="6,4" Margin="0,18,0,0" HorizontalAlignment="Left" Command="{Binding Main.ShowChangelogCommand}" ToolTip.Tip="{l:Tr Changelog.Title}">
-            <TextBlock Classes="faint" Text="{Binding Version}" FontSize="12" />
+            <TextBlock Classes="faint" Text="{Binding Version}" FontSize="12" TextWrapping="Wrap" />
           </Button>
         </StackPanel>
       </ScrollViewer>
     </DockPanel>
 
     <!-- ═══════════ Contenu de la section ═══════════ -->
-    <ScrollViewer Grid.Column="1" Name="ContentScroll">
-      <StackPanel Margin="20,4,32,40" Spacing="16" MaxWidth="880" HorizontalAlignment="Left">
+    <ScrollViewer Name="ContentScroll">
+      <StackPanel x:Name="ContentRoot" Spacing="16" MaxWidth="880" HorizontalAlignment="Left">
+        <!-- Écran étroit : retour à la liste des rubriques -->
+        <Button Classes="flat compactOnly" Command="{Binding BackToSectionsCommand}" HorizontalAlignment="Left" Padding="8,6" Margin="-6,0,0,-8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="icon" Text="&#xE72B;" FontSize="13" />
+            <TextBlock Text="{l:Tr Ui.Parametres}" />
+          </StackPanel>
+        </Button>
         <StackPanel Spacing="4" Margin="0,4,0,6">
           <TextBlock Classes="h2" FontSize="24" Text="{Binding SectionTitle}" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding SectionHint}" />
@@ -200,20 +255,20 @@
         <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=appearance}">
           <Border Classes="section">
             <StackPanel>
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Settings.Language}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.LanguageHint}" />
                 </StackPanel>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" Width="260" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}" Width="260" VerticalAlignment="Center" />
               </Grid>
               <Border Classes="sep" Margin="0,6" />
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Ui.Mode}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.ModeHint}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <RadioButton Classes="chip" GroupName="mode" Content="{l:Tr Ui.Systeme}" Command="{Binding SetThemeModeCommand}" CommandParameter="System"
                                IsChecked="{Binding ThemeMode, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=System, Mode=OneWay}" />
                   <RadioButton Classes="chip" GroupName="mode" Content="{l:Tr Ui.Clair}" Command="{Binding SetThemeModeCommand}" CommandParameter="Light"
@@ -222,14 +277,65 @@
                                IsChecked="{Binding ThemeMode, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=Dark, Mode=OneWay}" />
                 </StackPanel>
               </Grid>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" Text="{Binding ThemeModeNote}"
+                         IsVisible="{Binding ThemeModeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
           </Border>
           <Border Classes="section">
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="12">
               <StackPanel>
-                <TextBlock Text="{l:Tr Ui.Couleur}" FontWeight="SemiBold" />
+                <TextBlock Text="{l:Tr ThemeEd.Section}" FontWeight="SemiBold" />
                 <TextBlock Classes="caption" Text="{Binding ColorTheme.Name, Converter={x:Static l:Loc.Format}, ConverterParameter=Settings.CurrentTheme}" />
               </StackPanel>
+
+              <!-- Styles intégrés -->
+              <StackPanel Spacing="2">
+                <TextBlock Text="{l:Tr ThemeEd.Styles}" FontWeight="SemiBold" FontSize="13" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr ThemeEd.StylesHint}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding StyleThemes}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="10" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ThemeChoice">
+                    <StackPanel Spacing="4" Width="124">
+                      <Button Classes="swatch" Padding="0" Width="124" HorizontalAlignment="Center"
+                              Command="{ReflectionBinding $parent[UserControl].DataContext.SetColorThemeCommand}" CommandParameter="{Binding}">
+                        <StackPanel Spacing="6">
+                          <Panel Width="116" Height="80">
+                            <Border CornerRadius="12" Background="{Binding Preview.Background}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Padding="9" ClipToBounds="True">
+                              <Grid RowDefinitions="Auto,*">
+                                <Border Height="5" Width="34" CornerRadius="2.5" Background="{Binding Preview.Accent}" HorizontalAlignment="Left" />
+                                <Border Grid.Row="1" Margin="0,8,0,0" CornerRadius="{Binding Preview.Radius}" Background="{Binding Preview.Surface}"
+                                        BorderBrush="{Binding Preview.Border}" BorderThickness="1" Padding="7,6">
+                                  <StackPanel Spacing="4">
+                                    <Border Height="4" Width="52" CornerRadius="2" Background="{Binding Preview.Text}" HorizontalAlignment="Left" />
+                                    <Border Height="4" Width="34" CornerRadius="2" Background="{Binding Preview.Muted}" HorizontalAlignment="Left" />
+                                    <Border Height="9" Width="30" CornerRadius="3" Background="{Binding Preview.Accent}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+                                  </StackPanel>
+                                </Border>
+                              </Grid>
+                            </Border>
+                            <!-- Thème choisi : contour et coche à la couleur d'accent -->
+                            <Border CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource Accent}" IsVisible="{Binding IsSelected}" />
+                            <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,6,6,0" IsVisible="{Binding IsSelected}">
+                              <TextBlock Classes="icon" Text="&#xE73E;" FontSize="11" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </Panel>
+                          <TextBlock Text="{Binding Name}" FontSize="12.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="120" Padding="0,0,0,2" ToolTip.Tip="{Binding Name}" />
+                        </StackPanel>
+                      </Button>
+                      <TextBlock Classes="caption" FontSize="11" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" HorizontalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" MaxWidth="120" Padding="0,0,0,2" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- Couleurs (palette déduite d'un accent) -->
+              <TextBlock Text="{l:Tr ThemeEd.Colors}" FontWeight="SemiBold" FontSize="13" Margin="0,4,0,0" />
               <ItemsControl ItemsSource="{Binding Themes}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
@@ -238,24 +344,106 @@
                   <DataTemplate x:DataType="vm:ThemeChoice">
                     <Button Classes="swatch" Command="{ReflectionBinding $parent[UserControl].DataContext.SetColorThemeCommand}" CommandParameter="{Binding}">
                       <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <Border Width="44" Height="44" CornerRadius="22" Background="{Binding Theme.Swatch}" HorizontalAlignment="Center" BoxShadow="0 4 12 0 #33000000">
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{Binding Swatch}" HorizontalAlignment="Center" BoxShadow="0 4 12 0 #33000000">
                           <TextBlock Classes="icon" Text="&#xE73E;" FontSize="16" Foreground="White" IsVisible="{Binding IsSelected}" />
                         </Border>
-                        <TextBlock Text="{Binding Theme.Name}" FontSize="12.5" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding Name}" FontSize="12.5" HorizontalAlignment="Center" />
                       </StackPanel>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+
+              <!-- Thèmes de l'utilisateur -->
+              <StackPanel Spacing="2" Margin="0,4,0,0">
+                <TextBlock Text="{l:Tr ThemeEd.MyThemes}" FontWeight="SemiBold" FontSize="13" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr ThemeEd.MyThemesHint}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding CustomThemes}" IsVisible="{Binding HasCustomThemes}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="10" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ThemeChoice">
+                    <StackPanel Spacing="4" Width="124">
+                      <Button Classes="swatch" Padding="0" Width="124" HorizontalAlignment="Center"
+                              Command="{ReflectionBinding $parent[UserControl].DataContext.SetColorThemeCommand}" CommandParameter="{Binding}">
+                        <StackPanel Spacing="6">
+                          <Panel Width="116" Height="80">
+                            <Border CornerRadius="12" Background="{Binding Preview.Background}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Padding="9" ClipToBounds="True">
+                              <Grid RowDefinitions="Auto,*">
+                                <Border Height="5" Width="34" CornerRadius="2.5" Background="{Binding Preview.Accent}" HorizontalAlignment="Left" />
+                                <Border Grid.Row="1" Margin="0,8,0,0" CornerRadius="{Binding Preview.Radius}" Background="{Binding Preview.Surface}"
+                                        BorderBrush="{Binding Preview.Border}" BorderThickness="1" Padding="7,6">
+                                  <StackPanel Spacing="4">
+                                    <Border Height="4" Width="52" CornerRadius="2" Background="{Binding Preview.Text}" HorizontalAlignment="Left" />
+                                    <Border Height="4" Width="34" CornerRadius="2" Background="{Binding Preview.Muted}" HorizontalAlignment="Left" />
+                                    <Border Height="9" Width="30" CornerRadius="3" Background="{Binding Preview.Accent}" HorizontalAlignment="Left" Margin="0,2,0,0" />
+                                  </StackPanel>
+                                </Border>
+                              </Grid>
+                            </Border>
+                            <!-- Thème choisi : contour et coche à la couleur d'accent -->
+                            <Border CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource Accent}" IsVisible="{Binding IsSelected}" />
+                            <Border Width="20" Height="20" CornerRadius="10" Background="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="0,6,6,0" IsVisible="{Binding IsSelected}">
+                              <TextBlock Classes="icon" Text="&#xE73E;" FontSize="11" Foreground="{DynamicResource OnAccent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                          </Panel>
+                          <TextBlock Text="{Binding Name}" FontSize="12.5" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="120" Padding="0,0,0,2" ToolTip.Tip="{Binding Name}" />
+                        </StackPanel>
+                      </Button>
+                      <TextBlock Classes="caption" FontSize="11" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" HorizontalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" MaxWidth="120" Padding="0,0,0,2" />
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
+                        <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="{l:Tr ThemeEd.Edit}"
+                                Command="{ReflectionBinding $parent[UserControl].DataContext.EditThemeCommand}" CommandParameter="{Binding}">
+                          <TextBlock Classes="icon" Text="&#xE70F;" FontSize="13" />
+                        </Button>
+                        <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="{l:Tr ThemeEd.Export}" Tag="{Binding}" Click="OnExportThemeClick">
+                          <TextBlock Classes="icon" Text="&#xE898;" FontSize="13" />
+                        </Button>
+                        <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="{l:Tr ThemeEd.Delete}"
+                                Command="{ReflectionBinding $parent[UserControl].DataContext.DeleteThemeCommand}" CommandParameter="{Binding}">
+                          <TextBlock Classes="icon" Text="&#xE74D;" FontSize="13" />
+                        </Button>
+                      </StackPanel>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Classes="soft" Command="{Binding CreateThemeCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="&#xE710;" FontSize="13" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:Tr ThemeEd.Create}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="soft" Click="OnImportThemeClick">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="&#xE896;" FontSize="13" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:Tr ThemeEd.Import}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="soft" Command="{Binding ShareThemesCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="&#xE72D;" FontSize="13" VerticalAlignment="Center" />
+                    <TextBlock Text="{l:Tr ThemeEd.Share}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+              <Border CornerRadius="10" Padding="14,10" Background="{DynamicResource AccentSofter}">
+                <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Text="{l:Tr ThemeEd.ShareHint}" />
+              </Border>
             </StackPanel>
           </Border>
           <Border Classes="section">
-            <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
               <StackPanel>
                 <TextBlock Text="{l:Tr Ui.TailleDesAffiches}" FontWeight="SemiBold" />
                 <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.PosterSizeHint}" />
               </StackPanel>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <RadioButton Classes="chip" GroupName="poster" Content="{l:Tr Ui.Petites}" IsChecked="{Binding PosterSize, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=0, Mode=OneWay}" Click="OnPosterSize0" />
                 <RadioButton Classes="chip" GroupName="poster" Content="{l:Tr Ui.Moyennes}" IsChecked="{Binding PosterSize, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=1, Mode=OneWay}" Click="OnPosterSize1" />
                 <RadioButton Classes="chip" GroupName="poster" Content="{l:Tr Ui.Grandes}" IsChecked="{Binding PosterSize, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=2, Mode=OneWay}" Click="OnPosterSize2" />
@@ -266,6 +454,12 @@
 
         <!-- ─────────── Tableau de bord ─────────── -->
         <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=home}">
+          <Border Classes="card" Padding="14,12" IsVisible="{Binding ThemeHasHomeLayout}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Classes="icon" Text="&#xE946;" FontSize="15" Foreground="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,2,0,0" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.DashThemeLayout}" />
+            </StackPanel>
+          </Border>
           <Border Classes="section" Padding="12,10">
             <ItemsControl ItemsSource="{Binding DashRows}">
               <ItemsControl.ItemTemplate>
@@ -538,6 +732,17 @@
               <Border Classes="sep" />
               <Grid Classes="setting" ColumnDefinitions="*,Auto,Auto">
                 <StackPanel>
+                  <TextBlock Text="{l:Tr Settings.ControlsHide}" FontWeight="SemiBold" />
+                  <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.ControlsHideHint}" />
+                </StackPanel>
+                <Slider Grid.Column="1" Width="200" Minimum="1" Maximum="15" TickFrequency="1" IsSnapToTickEnabled="True"
+                        Value="{Binding ControlsHideDelay}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Width="52" TextAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Text="{Binding ControlsHideDelay, StringFormat='{}{0} s'}" />
+              </Grid>
+              <Border Classes="sep desktopOnly" />
+              <Grid Classes="setting desktopOnly" ColumnDefinitions="*,Auto,Auto">
+                <StackPanel>
                   <TextBlock Text="{l:Tr Settings.AudioOutput}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.AudioOutputHint}" />
                 </StackPanel>
@@ -550,14 +755,14 @@
           </Border>
           <Border Classes="section">
             <StackPanel>
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting desktopOnly" ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Ui.DecodageMateriel}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Ui.UtiliseLaCarteGraphiquePour}" />
                 </StackPanel>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding HwOptions}" SelectedItem="{Binding HwDecode}" Width="300" VerticalAlignment="Center" />
               </Grid>
-              <Border Classes="sep" />
+              <Border Classes="sep desktopOnly" />
               <Grid Classes="setting" ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Ui.ImageHauteQualite}" FontWeight="SemiBold" />
@@ -565,8 +770,8 @@
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding HighQuality}" OnContent="" OffContent="" VerticalAlignment="Center" />
               </Grid>
-              <Border Classes="sep" />
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Border Classes="sep desktopOnly" />
+              <Grid Classes="setting desktopOnly" ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Settings.SmoothRendering}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.SmoothRenderingHint}" />
@@ -575,7 +780,7 @@
               </Grid>
             </StackPanel>
           </Border>
-          <Border Classes="section">
+          <Border Classes="section desktopOnly">
             <StackPanel>
               <Grid Classes="setting" ColumnDefinitions="*,Auto">
                 <StackPanel>
@@ -585,12 +790,12 @@
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding MiniPlayerOnBack}" OnContent="" OffContent="" VerticalAlignment="Center" />
               </Grid>
               <Border Classes="sep" />
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Settings.MiniSize}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.MiniSizeHint}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <RadioButton Classes="chip" GroupName="minisize" Content="{l:Tr Settings.MiniSmall}" Command="{Binding SetMiniSizeCommand}" CommandParameter="0"
                                IsChecked="{Binding MiniPlayerSize, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=0, Mode=OneWay}" />
                   <RadioButton Classes="chip" GroupName="minisize" Content="{l:Tr Settings.MiniMedium}" Command="{Binding SetMiniSizeCommand}" CommandParameter="1"
@@ -649,16 +854,16 @@
                   <TextBlock Classes="caption" Text="{Binding RecordingsFolder}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Classes="caption" Text="{Binding FreeSpaceText}" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="flat" Content="{l:Tr Settings.OpenFolder}" Command="{Binding OpenRecordingsFolderCommand}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <Button Grid.Column="2" Classes="soft" Content="{l:Tr Ui.Changer}" Click="OnBrowseFolder" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="flat desktopOnly" Content="{l:Tr Settings.OpenFolder}" Command="{Binding OpenRecordingsFolderCommand}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <Button Grid.Column="2" Classes="soft desktopOnly" Content="{l:Tr Ui.Changer}" Click="OnBrowseFolder" VerticalAlignment="Center" />
               </Grid>
               <Border Classes="sep" />
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Settings.RecFormat}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.RecFormatHint}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <RadioButton Classes="chip" GroupName="recfmt" Content="{l:Tr Settings.RecFormatTs}" Command="{Binding SetRecordingFormatCommand}" CommandParameter="ts"
                                IsChecked="{Binding RecordingFormat, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=ts, Mode=OneWay}" />
                   <RadioButton Classes="chip" GroupName="recfmt" Content="MKV" Command="{Binding SetRecordingFormatCommand}" CommandParameter="mkv"
@@ -668,12 +873,12 @@
                 </StackPanel>
               </Grid>
               <Border Classes="sep" />
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Settings.RecQuality}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Settings.RecQualityHint}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <RadioButton Classes="chip" GroupName="recq" Content="{l:Tr Settings.RecQualityBest}" Command="{Binding SetRecordingQualityCommand}" CommandParameter="best"
                                IsChecked="{Binding RecordingQuality, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=best, Mode=OneWay}" />
                   <RadioButton Classes="chip" GroupName="recq" Content="{l:Tr Settings.RecQualityMedium}" Command="{Binding SetRecordingQualityCommand}" CommandParameter="medium"
@@ -838,14 +1043,46 @@
 
         <!-- ─────────── Données et à propos ─────────── -->
         <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static ctl:Conv.Eq}, ConverterParameter=data}">
+          <!-- Configuration distante : sources, profils, historique… partagés entre appareils, chiffrés par mot de passe -->
           <Border Classes="section">
+            <StackPanel Spacing="10" Margin="0,8">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="icon" Text="&#xE753;" FontSize="16" Foreground="{DynamicResource Accent}" />
+                <TextBlock Text="{l:Tr Remote.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+              <!-- Pas de configuration distante -->
+              <StackPanel Spacing="10" IsVisible="{Binding RemoteInactive}">
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Remote.SettingsIntro}" />
+                <WrapPanel ItemSpacing="10" LineSpacing="10">
+                  <Button Classes="soft" Content="{l:Tr Remote.CreateButton}" Command="{Binding CreateRemoteCommand}" />
+                  <Button Classes="soft" Content="{l:Tr Remote.JoinButton}" Command="{Binding JoinRemoteCommand}" />
+                </WrapPanel>
+              </StackPanel>
+              <!-- Configuration distante active -->
+              <StackPanel Spacing="6" IsVisible="{Binding RemoteActive}">
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{Binding RemoteName}" FontWeight="SemiBold" />
+                  <Run Text="  ·  " />
+                  <Run Text="{Binding RemoteLocation}" Foreground="{DynamicResource TextSecondary}" />
+                </TextBlock>
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding RemoteStatus}" />
+                <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding RemotePolicyText, Converter={x:Static l:Loc.Format}, ConverterParameter=Remote.PolicyIs}" />
+                <WrapPanel ItemSpacing="10" LineSpacing="10" Margin="0,6,0,0">
+                  <Button Classes="soft" Content="{l:Tr Remote.SyncNow}" Command="{Binding SyncRemoteCommand}" />
+                  <Button Classes="soft" Content="{l:Tr Remote.ForgetKey}" Command="{Binding ForgetRemoteKeyCommand}" IsVisible="{Binding CanForgetRemoteKey}" />
+                  <Button Classes="soft" Content="{l:Tr Remote.Leave}" Command="{Binding LeaveRemoteCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <Border Classes="section desktopOnly">
             <StackPanel>
-              <Grid Classes="setting" ColumnDefinitions="*,Auto">
+              <Grid Classes="setting chips" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                 <StackPanel>
                   <TextBlock Text="{l:Tr Update.Title}" FontWeight="SemiBold" />
                   <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding UpdateStatus}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                   <Button Classes="soft" Content="{l:Tr Update.Check}" Command="{Binding CheckUpdatesCommand}" IsEnabled="{Binding CanCheckUpdates}" />
                   <Button Classes="accent" Content="{l:Tr Update.Restart}" Command="{Binding RestartForUpdateCommand}" IsVisible="{Binding UpdateReady}" />
                 </StackPanel>
@@ -890,7 +1127,7 @@
               <WrapPanel ItemSpacing="10" LineSpacing="10" Margin="0,4,0,8">
                 <Button Classes="soft" Content="{l:Tr Backup.Create}" Command="{Binding CreateBackupCommand}" />
                 <Button Classes="soft" Content="{l:Tr Backup.Restore}" Command="{Binding RestoreBackupCommand}" />
-                <Button Classes="flat" Content="{l:Tr Backup.OpenFolder}" Command="{Binding OpenBackupsFolderCommand}" />
+                <Button Classes="flat desktopOnly" Content="{l:Tr Backup.OpenFolder}" Command="{Binding OpenBackupsFolderCommand}" />
               </WrapPanel>
             </StackPanel>
           </Border>
@@ -906,13 +1143,19 @@
               <Border Classes="sep" />
               <WrapPanel ItemSpacing="10" LineSpacing="10" Margin="0,12,0,8">
                 <Button Classes="soft" Content="{l:Tr Ui.ViderLeCacheDesImages}" Command="{Binding ClearImageCacheCommand}" />
-                <Button Classes="soft" Content="{l:Tr Ui.OuvrirLeDossierDesJournaux}" Command="{Binding OpenLogsCommand}" />
+                <Button Classes="soft desktopOnly" Content="{l:Tr Ui.OuvrirLeDossierDesJournaux}" Command="{Binding OpenLogsCommand}" />
                 <Button Classes="soft" Content="{l:Tr Changelog.Title}" Command="{Binding Main.ShowChangelogCommand}" />
                 <Button Classes="soft" Content="{l:Tr About.Licenses}" Command="{Binding OpenLicensesCommand}" IsVisible="{Binding HasLicenses}" />
+                <Button Classes="soft" Command="{Binding OpenRepositoryCommand}" ToolTip.Tip="{Binding RepositoryUrl}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="icon" Text="&#xE71B;" FontSize="13" />
+                    <TextBlock Text="{l:Tr About.Repository}" />
+                  </StackPanel>
+                </Button>
               </WrapPanel>
             </StackPanel>
           </Border>
-          <Border Classes="section">
+          <Border Classes="section desktopOnly">
             <StackPanel Spacing="10" Margin="0,6">
               <TextBlock Classes="h3" Text="{l:Tr Ui.RaccourcisClavierDuLecteur}" />
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
@@ -931,9 +1174,14 @@
               </Grid>
             </StackPanel>
           </Border>
-          <Button Classes="flat" Padding="8,4" HorizontalAlignment="Center" Command="{Binding Main.ShowChangelogCommand}" ToolTip.Tip="{l:Tr Changelog.Title}">
-            <TextBlock Classes="faint" Text="{Binding Version}" />
-          </Button>
+          <StackPanel HorizontalAlignment="Center" Spacing="0">
+            <Button Classes="flat" Padding="8,4" HorizontalAlignment="Center" Command="{Binding Main.ShowChangelogCommand}" ToolTip.Tip="{l:Tr Changelog.Title}">
+              <TextBlock Classes="faint" Text="{Binding Version}" TextWrapping="Wrap" TextAlignment="Center" />
+            </Button>
+            <Button Classes="flat" Padding="8,2" HorizontalAlignment="Center" Command="{Binding OpenRepositoryCommand}" ToolTip.Tip="{l:Tr About.Repository}">
+              <TextBlock Classes="faint" Text="{Binding RepositoryLabel}" FontSize="12" Foreground="{DynamicResource Accent}" />
+            </Button>
+          </StackPanel>
         </StackPanel>
       </StackPanel>
     </ScrollViewer>

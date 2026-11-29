@@ -146,7 +146,15 @@ public sealed partial class LiveViewModel : ViewModelBase
         else SelectedCategory = AllCategory;
     }
 
-    partial void OnFilterChanged(string value) => ApplyFilter();
+    private IDisposable? _filterDelay;
+
+    /// <summary>Filtre appliqué 150 ms après la dernière frappe (comme pour les films) : à chaque touche, il relisait
+    /// « En ce moment » pour 300 chaînes sur le fil de l'interface.</summary>
+    partial void OnFilterChanged(string value)
+    {
+        _filterDelay?.Dispose();
+        _filterDelay = Avalonia.Threading.DispatcherTimer.RunOnce(ApplyFilter, TimeSpan.FromMilliseconds(150));
+    }
 
     private void ApplyFilter()
     {
@@ -182,7 +190,7 @@ public sealed partial class LiveViewModel : ViewModelBase
     private void UpdateNow()
     {
         if (Channels.Count == 0) return;
-        Lib.UpdateNowNext(Channels as IReadOnlyCollection<LiveChannel> ?? Channels.ToList());
+        Lib.UpdateNowNext(Channels as IReadOnlyCollection<LiveChannel> ?? Channels.ToList(), this);
         if (NowProgram is not null) OnPropertyChanged(nameof(NowProgram));
     }
 
