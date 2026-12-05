@@ -674,6 +674,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
             });
             ep.Progress = watched ? 100 : pos / dur * 100;
             ep.IsWatched = watched;
+            // Série peut-être finie (ou plus finie : épisode revu en partie) : l'accueil et les pastilles suivent.
+            if (final && (watched || s.IsWatched)) _ = _main.RefreshSeriesCompletedAsync(s);
         }
         else if (CurrentMovie is { } m)
         {
@@ -1465,6 +1467,20 @@ public sealed partial class PlayerViewModel : ViewModelBase
         if (CurrentChannel is { } ch) await PlayChannelAsync(ch);
         else if (CurrentMovie is { } m) await PlayMovieAsync(m);
         else if (CurrentSeries is { } s && CurrentEpisode is { } e) await PlayEpisodeAsync(s, e, ZapEpisodes.ToList());
+    }
+
+    /// <summary>Écran « Lecture impossible » : signalement pré-rempli avec le type de contenu et le message d'erreur
+    /// (adresses masquées). Le lecteur se ferme d'abord : sous Android, la vidéo est une surface native qui passerait
+    /// devant la fenêtre de signalement.</summary>
+    [RelayCommand]
+    private void ReportPlaybackProblem()
+    {
+        var content = Loc.T(CurrentChannel is not null ? "Report.ContentLive"
+            : CurrentEpisode is not null ? "Report.ContentEpisode"
+            : CurrentMovie is not null ? "Report.ContentMovie" : "Report.ContentFile");
+        var description = Loc.T("Report.PlaybackDescription", content, ReportLog.Sanitize(ErrorMessage));
+        Close();
+        _main.ShowReport(ReportKind.Problem, description);
     }
 
     [RelayCommand]

@@ -265,27 +265,29 @@ public sealed partial class Library
     }
 
     /// <summary>Série vue en entier (pastille « VU », hors des suggestions et des séries en cours). Le repère est
-    /// recalculé à chaque ouverture de la fiche : de nouveaux épisodes chez le fournisseur le retirent.</summary>
-    public void SetSeriesCompleted(Series series, bool completed)
+    /// recalculé à chaque ouverture de la fiche et à la fin de chaque épisode (MainViewModel.RefreshSeriesCompletedAsync) :
+    /// de nouveaux épisodes chez le fournisseur le retirent. Rend vrai si le repère enregistré a changé : les pages
+    /// affichées (accueil…) doivent alors être rafraîchies.</summary>
+    public bool SetSeriesCompleted(Series series, bool completed)
     {
-        if (Source is null) return;
+        if (Source is null) return false;
         bool has;
         lock (_watchGate) has = _watch.GetValueOrDefault(series.Key)?.Watched == true;
         if (completed == has)
         {
             series.IsWatched = has;
-            return;
+            return false;
         }
         if (!completed)
-        {
             RemoveWatch(series.Key);
-            return;
-        }
-        SaveWatch(new WatchEntry
-        {
-            Key = series.Key, Kind = ContentKind.Series, ItemId = series.Id, Title = TextNorm.StripPrefix(series.Name),
-            ImageUrl = series.ImageUrl, Position = 1, Duration = 1, Watched = true,
-        });
+        else
+            SaveWatch(new WatchEntry
+            {
+                Key = series.Key, Kind = ContentKind.Series, ItemId = series.Id, Title = TextNorm.StripPrefix(series.Name),
+                ImageUrl = series.ImageUrl, Position = 1, Duration = 1, Watched = true,
+            });
+        // Relu plutôt que supposé : historique désactivé pour le profil, rien n'a été enregistré.
+        lock (_watchGate) return (_watch.GetValueOrDefault(series.Key)?.Watched == true) != has;
     }
 
     // ───────────── Suggestions ─────────────

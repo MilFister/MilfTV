@@ -142,12 +142,12 @@ public sealed partial class MainViewModel
         _profileSwitching = true;
         try { ApplyProfileAppearance(p); }
         finally { _profileSwitching = false; }
-        var freeAdded = AddFreeSourceIfNone(p);
         RefreshSources();
 
         var visible = SettingsStore.SourcesFor(p).ToList();
         var src = visible.FirstOrDefault(s => s.Id == p.ActiveSourceId) ?? visible.FirstOrDefault();
         DropPages();
+        // MilfTV ne fournit aucune chaîne : un profil sans source arrive sur l'accueil qui propose d'en ajouter une.
         if (src is null)
         {
             if (Lib.Source is not null) await Lib.ActivateAsync(null);
@@ -156,33 +156,9 @@ public sealed partial class MainViewModel
         else
         {
             Navigate("home");
-            if (freeAdded) Toast(Loc.T("Toast.FreeSourceAdded"), Loc.T("Toast.FreeSourceMsg"));
             if (Lib.Source?.Id != src.Id) await Lib.ActivateAsync(src);
         }
         OnPropertyChanged(nameof(Lib));
-    }
-
-    /// <summary>Playlist gratuite donnée aux profils sans source : chaînes françaises en accès libre (projet iptv-org).</summary>
-    public const string FreeSourceUrl = "https://iptv-org.github.io/iptv/countries/fr.m3u";
-
-    /// <summary>Un profil qui ne voit aucune source (ni à lui, ni partagée) reçoit la playlist gratuite, privée,
-    /// pour avoir des chaînes tout de suite. Il peut la supprimer ou en ajouter d'autres ensuite.</summary>
-    private static bool AddFreeSourceIfNone(UserProfile p)
-    {
-        if (SettingsStore.SourcesFor(p).Any()) return false;
-        var src = new SourceConfig
-        {
-            Name = Loc.T("Source.FreeName"),
-            Kind = SourceKind.M3u,
-            Url = FreeSourceUrl,
-            OwnerProfileId = p.Id,
-            IsShared = false,
-        };
-        SettingsStore.Current.Sources.Add(src);
-        p.ActiveSourceId = src.Id;
-        SettingsStore.Save();
-        Log.Info($"Profil « {p.Name} » sans source : playlist gratuite ajoutée ({FreeSourceUrl})");
-        return true;
     }
 
     /// <summary>Thème, couleur et langue propres au profil (sinon réglages généraux).</summary>

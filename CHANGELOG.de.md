@@ -4,6 +4,27 @@
 
 Alle wichtigen Änderungen an MilfTV, die neueste zuerst.
 
+## 1.0.0-beta.4
+
+*Veröffentlicht am 2026-12-05*
+
+Melden Sie ein Problem oder schlagen Sie eine Idee direkt in der App vor: Ein Formular bereitet die Meldung auf GitHub vor, mit den technischen Informationen und einem Protokoll, in dem Ihre Adressen und Zugangsdaten unkenntlich gemacht sind; unter Android TV ein QR-Code zum Scannen mit dem Smartphone.
+
+### Neu
+
+- Problem melden und Idee vorschlagen (Einstellungen › Daten und Info): Titel, Beschreibung und technische Informationen (Version, System, Gerät, Videoeinstellungen, Quellentypen, niemals Adressen oder Zugangsdaten), die vor dem Senden angezeigt werden. „Auf GitHub öffnen“ öffnet die vorausgefüllte Meldung im Browser: Sie müssen sich nur anmelden und absenden.
+- Protokoll zum Anhängen: „Protokoll speichern“ erstellt eine Kopie vom Ende des Protokolls, in der Serveradressen, IP- und MAC-Adressen, E-Mail-Adressen, Profil- und Quellennamen sowie Zugangsdaten unkenntlich gemacht sind. Das funktioniert auch unter Android, wo das Protokoll bisher nicht erreichbar war.
+- Android TV und Geräte ohne Browser: Ein QR-Code öffnet die vorausgefüllte Meldung auf Ihrem Smartphone. Auf dem Bildschirm „Wiedergabe nicht möglich“ übernimmt die Schaltfläche Melden die Art des Inhalts und die Fehlermeldung; und wurde MilfTV wegen eines Fehlers beendet, bietet eine Benachrichtigung beim nächsten Start an, ihn zu melden.
+
+### Änderungen
+
+- Die kostenlose Playlist „TV gratuite France“ wird Profilen ohne Quelle nicht mehr automatisch hinzugefügt: MilfTV ist nur ein Player und stellt keine Sender bereit. Ein Profil ohne Quelle öffnet den Willkommensbildschirm, der anbietet, eine Quelle hinzuzufügen. Profile, die diese Playlist bereits haben, behalten sie: Löschen Sie sie unter Einstellungen › IPTV-Quellen, wenn Sie sie nicht verwenden.
+- Lizenz präzisiert: MilfTV steht unter der GPL, Version 3 oder jeder späteren Version (GPL-3.0-or-later). Die Lizenzhinweise nennen jetzt die genauen Versionen von libmpv unter Windows und Android und wo ihr Quellcode zu finden ist. Der vollständige Quellcode von libmpv für Windows liegt dieser Version bei.
+
+### Korrekturen
+
+- Eine fertig geschaute Serie verschwindet aus „Ihre angefangenen Serien“ auf der Startseite, sobald ihre letzte Folge endet, auch wenn sie von der Startseite aus gestartet wurde; bisher musste man ihre Seite öffnen und MilfTV neu starten. Ebenso wird eine auf ihrer Seite als gesehen (oder wieder angefangen) markierte Serie sofort auf der Startseite aktualisiert.
+
 ## 1.0.0-beta.3
 
 *Veröffentlicht am 2026-11-29*

@@ -4,6 +4,27 @@
 
 Toutes les modifications notables de MilfTV, la plus récente en premier.
 
+## 1.0.0-beta.4
+
+*Publiée le 2026-12-05*
+
+Signalez un problème ou proposez une idée depuis l'application : un formulaire prépare le signalement sur GitHub, avec les informations techniques et un journal où vos adresses et identifiants sont masqués ; sur Android TV, un QR code à scanner avec votre téléphone.
+
+### Nouveautés
+
+- Signaler un problème et Proposer une idée (Paramètres › Données et à propos) : titre, description et informations techniques (version, système, appareil, réglages vidéo, types de sources, jamais d'adresse ni d'identifiant), affichées avant l'envoi. « Ouvrir sur GitHub » ouvre le signalement déjà rempli dans le navigateur : il ne reste qu'à se connecter et à valider.
+- Journal à joindre : « Enregistrer le journal » prépare une copie de la fin du journal où sont masqués les adresses des serveurs, les adresses IP et MAC, les e-mails, les noms des profils et des sources et les identifiants. Elle sert aussi sous Android, où le journal n'était pas accessible.
+- Android TV et appareils sans navigateur : un QR code ouvre le signalement pré-rempli sur votre téléphone. Sur l'écran « Lecture impossible », le bouton Signaler reprend le type de contenu et le message d'erreur ; et si MilfTV s'est fermé sur une erreur, une notification propose de la signaler au démarrage suivant.
+
+### Changements
+
+- La playlist gratuite « TV gratuite France » n'est plus ajoutée d'office aux profils sans source : MilfTV est uniquement un lecteur et ne fournit aucune chaîne. Un profil sans source arrive sur l'écran d'accueil, qui propose d'en ajouter une. Les profils qui ont déjà cette playlist la gardent : supprimez-la dans Paramètres › Sources IPTV si vous ne l'utilisez pas.
+- Licence précisée : MilfTV est distribué sous la GPL, version 3 ou toute version ultérieure (GPL-3.0-or-later). Les mentions de licence indiquent maintenant les versions exactes de libmpv livrées sous Windows et Android, et où trouver leur code source. Le code source complet de libmpv pour Windows est joint à cette version.
+
+### Corrections
+
+- Une série terminée quitte « Vos séries en cours » de l'accueil dès la fin de son dernier épisode, même lancé depuis l'accueil ; il fallait auparavant ouvrir sa fiche puis redémarrer MilfTV. De même, une série marquée vue (ou de nouveau en cours) depuis sa fiche est mise à jour aussitôt sur l'accueil.
+
 ## 1.0.0-beta.3
 
 *Publiée le 2026-11-29*

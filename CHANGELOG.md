@@ -4,6 +4,27 @@
 
 All notable changes to MilfTV, newest first.
 
+## 1.0.0-beta.4
+
+*Released on 2026-12-05*
+
+Report a problem or suggest an idea from the app: a form prepares the report on GitHub, with technical information and a log in which your addresses and credentials are masked; on Android TV, a QR code to scan with your phone.
+
+### New
+
+- Report a problem and Suggest an idea (Settings › Data and about): title, description and technical information (version, system, device, video settings, source types, never an address or credentials), shown before sending. "Open on GitHub" opens the pre-filled report in the browser: you only need to sign in and submit.
+- Log to attach: "Save the log" prepares a copy of the end of the log in which server addresses, IP and MAC addresses, e-mails, profile and source names and credentials are masked. It also works on Android, where the log could not be reached.
+- Android TV and devices without a browser: a QR code opens the pre-filled report on your phone. On the "Playback failed" screen, the Report button fills in the content type and the error message; and if MilfTV closed because of an error, a notification offers to report it at the next start.
+
+### Changes
+
+- The free "TV gratuite France" playlist is no longer added automatically to profiles without a source: MilfTV is only a player and does not provide any channel. A profile without a source opens on the welcome screen, which offers to add one. Profiles that already have this playlist keep it: delete it in Settings › IPTV sources if you do not use it.
+- Licence clarified: MilfTV is released under the GPL, version 3 or any later version (GPL-3.0-or-later). The licence notices now give the exact versions of libmpv shipped on Windows and Android, and where to find their source code. The complete source code of libmpv for Windows is attached to this release.
+
+### Fixes
+
+- A finished series now leaves "Series you're watching" on the home screen as soon as its last episode ends, even when started from the home screen; before, you had to open its page and then restart MilfTV. Likewise, a series marked as watched (or in progress again) from its page is updated on the home screen right away.
+
 ## 1.0.0-beta.3
 
 *Released on 2026-11-29*

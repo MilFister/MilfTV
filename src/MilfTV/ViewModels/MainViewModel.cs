@@ -196,6 +196,11 @@ public sealed partial class MainViewModel : ViewModelBase
         // Mots de passe enregistrés illisibles (clé de chiffrement de l'appareil perdue) : l'utilisateur est prévenu.
         Secret.UnreadableFound += () => Dispatcher.UIThread.Post(WarnUnreadableSecrets);
         if (Secret.HasUnreadable) Dispatcher.UIThread.Post(WarnUnreadableSecrets);
+        // Session précédente arrêtée par une erreur inattendue : proposition de la signaler (journal lu hors interface).
+        _ = Task.Run(ReportLog.PreviousSessionCrash).ContinueWith(t =>
+        {
+            if (t.IsCompletedSuccessfully && t.Result is { } crash) Dispatcher.UIThread.Post(() => OfferCrashReport(crash));
+        }, TaskScheduler.Default);
         // Historique, listes, favoris venus d'un autre appareil : relus tout de suite (pas besoin de redémarrer).
         Core.RemoteConfig.RemoteConfigService.SharedDataChanged += () => Dispatcher.UIThread.Post(async () =>
         {
@@ -374,6 +379,15 @@ public sealed partial class MainViewModel : ViewModelBase
         IsFullscreen = false;
         OnWatchChanged();
     }
+
+    /// <summary>Signaler un problème ou proposer une idée sur GitHub (description éventuellement pré-remplie).</summary>
+    public void ShowReport(ReportKind kind = ReportKind.Problem, string? description = null) =>
+        ShowDialog(new ReportProblemViewModel(this, kind, description));
+
+    /// <summary>Après un arrêt sur erreur : notification avec « Signaler », une fois l'interface affichée.</summary>
+    private void OfferCrashReport(string crash) =>
+        DispatcherTimer.RunOnce(() => Toast(Loc.T("Report.CrashTitle"), Loc.T("Report.CrashMessage"), Loc.T("Report.Report"),
+            () => ShowReport(ReportKind.Problem, Loc.T("Report.CrashDescription", crash))), TimeSpan.FromSeconds(3));
 
     private bool _unreadableWarned;
 
@@ -637,6 +651,28 @@ public sealed partial class MainViewModel : ViewModelBase
         {
             Log.Warn("Série marquée vue : " + ex.Message);
             Toast(Loc.T("Vod.EpisodesError", ex.Message), error: true);
+        }
+    }
+
+    /// <summary>Après un épisode vu (lecteur ou diffusion) : la série est-elle maintenant vue en entier ? Même règle que sa
+    /// fiche : tous les épisodes listés par le fournisseur sont vus. Avant, seule la fiche ouverte faisait ce calcul : une
+    /// série finie depuis la rangée « Reprendre » de l'accueil y restait « en cours ».</summary>
+    public async Task RefreshSeriesCompletedAsync(Series series)
+    {
+        if (Lib.Provider is not { } provider || Lib.Source is not { } source || !Lib.Prefs.TrackHistory) return;
+        var profile = Lib.ProfileId;
+        try
+        {
+            var details = await provider.GetSeriesDetailsAsync(series, CancellationToken.None);
+            var episodes = details?.Seasons.SelectMany(s => s.Episodes).ToList();
+            // Profil ou source changés pendant la requête : le résultat ne les concerne plus.
+            if (episodes is not { Count: > 0 } || Lib.Source != source || Lib.ProfileId != profile) return;
+            var watch = Lib.GetAllWatchEntries();
+            if (Lib.SetSeriesCompleted(series, episodes.All(e => watch.GetValueOrDefault(e.Key)?.Watched == true))) OnWatchChanged();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Série vue en entier : " + ex.Message);
         }
     }
 

@@ -9,7 +9,7 @@
   <img alt="Windows 10 et 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows">
   <img alt="Android 8.0 et plus, Android TV" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20TV-3DDC84?logo=android">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet">
-  <a href="LICENSE"><img alt="Licence : GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-blue"></a>
+  <a href="LICENSE"><img alt="Licence : GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Français</b> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a></p>
@@ -42,7 +42,7 @@
 
 **Sources IPTV**
 - Comptes Xtream Codes, playlists M3U/M3U8 (lien ou fichier local) et portails MAC/Stalker (bêta).
-- Chaque profil a ses propres sources, privées ou partagées ; un profil sans source reçoit la playlist gratuite « TV gratuite France » (iptv-org).
+- Chaque profil a ses propres sources, privées ou partagées.
 
 **TV en direct**
 - Chaînes par catégorie avec le programme en cours et sa progression, chaînes favorites et regardées récemment.
@@ -127,7 +127,7 @@ Téléchargez la dernière version depuis la page [Releases](https://github.com/
 ## Premiers pas
 
 1. **Créez votre profil** au premier lancement (nom, avatar, mot de passe facultatif).
-2. **Ajoutez une source** : un compte Xtream Codes (serveur, identifiant, mot de passe), une playlist M3U (lien ou fichier) ou un portail MAC. Sans source, la playlist gratuite « TV gratuite France » est ajoutée pour vous.
+2. **Ajoutez une source** : un compte Xtream Codes (serveur, identifiant, mot de passe), une playlist M3U (lien ou fichier) ou un portail MAC.
 3. **Facultatif : ajoutez une clé TMDB** dans Paramètres › Affiches et fiches pour obtenir des affiches de qualité, des résumés, la distribution et les bandes-annonces. La clé est gratuite sur [themoviedb.org](https://www.themoviedb.org/settings/api).
 4. Explorez la **TV en direct**, le **guide TV**, les **films** et les **séries**. Sous Windows, faites un clic droit sur la vidéo pour l'audio, les sous-titres et plus encore.
 5. **Plusieurs appareils ?** Créez une [configuration distante](#configuration-distante) sur le premier, puis ouvrez-la sur les autres : vous n'avez rien à ressaisir.
@@ -184,7 +184,6 @@ MilfTV n'a **ni compte, ni publicité, ni télémétrie**. Il se connecte unique
 - à TMDB, si vous avez saisi une clé (affiches, fiches, recherche des bandes-annonces) ;
 - à YouTube (mode de confidentialité renforcée) pour lire les bandes-annonces ;
 - à GitHub, pour chercher les mises à jour (Windows) ;
-- au projet iptv-org, seulement si la playlist gratuite est utilisée ;
 - au stockage de votre configuration distante, si vous en avez créé une ;
 - aux téléviseurs et Chromecast de votre réseau local, quand vous ouvrez le menu Diffuser.
 
@@ -240,6 +239,7 @@ Dans le guide TV : Haut et Bas changent de chaîne, Gauche et Droite passent au 
 - **Android : « Application non installée »** : une version de MilfTV signée avec une autre clé est déjà installée (version de test, par exemple). Exportez une sauvegarde, désinstallez-la, puis installez le nouvel APK.
 - **Android : l'enregistrement s'arrête quand l'appli passe en arrière-plan** : autorisez les notifications de MilfTV et, si votre appareil a un mode d'économie d'énergie agressif, excluez MilfTV de l'optimisation de la batterie.
 - **Mots de passe à ressaisir** : MilfTV vous prévient s'il ne peut pas déchiffrer les mots de passe enregistrés (données copiées depuis un autre appareil, clé de chiffrement réinitialisée) ; ressaisissez-les dans Paramètres › Sources IPTV.
+- **Signaler un problème depuis l'appli** : Paramètres › Données et à propos › Signaler un problème prépare un signalement pré-rempli sur GitHub (compte GitHub nécessaire), avec les informations techniques, et enregistre un journal à joindre où les adresses des serveurs, les noms des profils et des sources et les identifiants sont masqués. Sur Android TV, scannez le QR code avec votre téléphone. Après un plantage, MilfTV propose de le signaler au démarrage suivant.
 - **Journaux** : Paramètres › Données et à propos › Ouvrir le dossier des journaux. Joignez le dernier journal à votre signalement après l'avoir parcouru : il peut mentionner l'adresse de votre serveur.
 
 ## Compiler depuis les sources
@@ -256,7 +256,7 @@ dotnet build src/MilfTV -c Debug
 3. Version de publication avec le programme d'installation (Velopack, restauré par `dotnet tool restore`) :
 
 ```powershell
-.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.3 -Channel beta
+.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.4 -Channel beta
 ```
 
 `build\release.ps1` publie un exécutable unique, construit le programme d'installation, la version portable et les paquets de mise à jour dans `artifacts\releases`, joint les notes de version, et peut publier sur GitHub (`-Upload`, avec `$env:GITHUB_TOKEN`) ou signer les fichiers (`-SignParams`, `-AzureSignFile`). `build\changelog.ps1` régénère les fichiers `CHANGELOG` à partir de `src/MilfTV/Assets/changelog.json`, que l'application affiche aussi.
@@ -298,6 +298,6 @@ Voir [CHANGELOG.fr.md](CHANGELOG.fr.md), également disponibles dans l'applicati
 
 ## Licence
 
-MilfTV est un logiciel libre sous licence [GNU General Public License v3.0](LICENSE). Il inclut des composants tiers (libmpv, libmpv-android et FFmpeg, le chargeur Vulkan, Avalonia, SkiaSharp, SSH.NET…), listés avec leurs licences dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MilfTV est un logiciel libre distribué sous la [GNU General Public License](LICENSE), version 3 ou (à votre choix) toute version ultérieure (GPL-3.0-or-later). Il inclut des composants tiers (libmpv, libmpv-android et FFmpeg, le chargeur Vulkan, Avalonia, SkiaSharp, SSH.NET…), listés avec leurs licences dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.

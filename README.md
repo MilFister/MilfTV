@@ -9,7 +9,7 @@
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows">
   <img alt="Android 8.0 and later, Android TV" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20TV-3DDC84?logo=android">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet">
-  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-blue"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a></p>
@@ -42,7 +42,7 @@
 
 **IPTV sources**
 - Xtream Codes accounts, M3U/M3U8 playlists (link or local file) and MAC/Stalker portals (beta).
-- Each profile has its own sources, private or shared; a profile without a source gets the free "TV gratuite France" playlist (iptv-org).
+- Each profile has its own sources, private or shared.
 
 **Live TV**
 - Channels by category with the current programme and its progress, favourites and recently watched channels.
@@ -127,7 +127,7 @@ Download the latest version from the [Releases](https://github.com/MilFister/Mil
 ## Getting started
 
 1. **Create your profile** at first launch (name, avatar, optional password).
-2. **Add a source**: an Xtream Codes account (server, username, password), an M3U playlist (link or file) or a MAC portal. Without a source, the free "TV gratuite France" playlist is added for you.
+2. **Add a source**: an Xtream Codes account (server, username, password), an M3U playlist (link or file) or a MAC portal.
 3. **Optional: add a TMDB key** in Settings › Posters and details to get high-quality posters, synopses, cast and trailers. The key is free on [themoviedb.org](https://www.themoviedb.org/settings/api).
 4. Explore **Live TV**, the **TV guide**, **Movies** and **Series**. On Windows, right-click the video for audio, subtitles and more.
 5. **Several devices?** Create a [remote configuration](#remote-configuration) on the first one, then open it on the others: there is nothing to type again.
@@ -184,7 +184,6 @@ MilfTV has **no account, no advertising and no telemetry**. It only connects to:
 - TMDB, if you entered a key (posters, details, trailer search);
 - YouTube (privacy-enhanced mode) to play trailers;
 - GitHub, to check for updates (Windows);
-- the iptv-org project, only if the free playlist is used;
 - the storage of your remote configuration, if you created one;
 - the TVs and Chromecasts on your local network, when you open the Cast menu.
 
@@ -240,6 +239,7 @@ In the TV guide: Up and Down change channel, Left and Right move to the previous
 - **Android: "App not installed"**: a version of MilfTV signed with another key is already installed (a test build, for example). Export a backup, uninstall it, then install the new APK.
 - **Android: recording stops when the app goes to the background**: allow MilfTV's notifications and, if your device has an aggressive power-saving mode, exclude MilfTV from battery optimisation.
 - **Passwords to re-enter**: MilfTV warns you when it cannot decrypt saved passwords (data copied from another device, encryption key reset); enter them again in Settings › IPTV sources.
+- **Report a problem from the app**: Settings › Data and about › Report a problem prepares a pre-filled report on GitHub (you need a GitHub account) with technical information, and saves a log to attach in which server addresses, profile and source names and credentials are masked. On Android TV, scan the QR code with your phone. After a crash, MilfTV offers to report it at the next start.
 - **Logs**: Settings › Data and about › Open logs folder. Attach the latest log to your bug report after a quick look: it may mention your server address.
 
 ## Building from source
@@ -256,7 +256,7 @@ dotnet build src/MilfTV -c Debug
 3. Release build with the installer (Velopack, restored through `dotnet tool restore`):
 
 ```powershell
-.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.3 -Channel beta
+.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.4 -Channel beta
 ```
 
 `build\release.ps1` publishes a single-file executable, builds the installer, the portable zip and the update packages in `artifacts\releases`, attaches the release notes, and can publish to GitHub (`-Upload`, with `$env:GITHUB_TOKEN`) or sign the files (`-SignParams`, `-AzureSignFile`). `build\changelog.ps1` regenerates the `CHANGELOG` files from `src/MilfTV/Assets/changelog.json`, which the app displays too.
@@ -298,6 +298,6 @@ See [CHANGELOG.md](CHANGELOG.md), also available in the app (Settings › Data a
 
 ## Licence
 
-MilfTV is free software under the [GNU General Public License v3.0](LICENSE). It includes third-party components (libmpv, libmpv-android and FFmpeg, the Vulkan loader, Avalonia, SkiaSharp, SSH.NET…), listed with their licences in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MilfTV is free software released under the [GNU General Public License](LICENSE), version 3 or (at your option) any later version (GPL-3.0-or-later). It includes third-party components (libmpv, libmpv-android and FFmpeg, the Vulkan loader, Avalonia, SkiaSharp, SSH.NET…), listed with their licences in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:MilfTV.Localization"
+             xmlns:vm="using:MilfTV.ViewModels"
+             xmlns:ctl="using:MilfTV.Controls"
+             x:Class="MilfTV.Views.ReportProblemView"
+             x:DataType="vm:ReportProblemViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.reportError">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="card" Width="620" Padding="26" Background="{DynamicResource SurfaceRaised}" BoxShadow="0 24 60 0 #66000000">
+    <StackPanel Spacing="14">
+      <TextBlock Classes="h2" Text="{Binding DialogTitle}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <RadioButton Classes="chip" GroupName="reportKind" Content="{l:Tr Report.KindProblem}" Command="{Binding ChooseProblemCommand}"
+                     IsChecked="{Binding IsProblem, Mode=OneWay}" />
+        <RadioButton Classes="chip" GroupName="reportKind" Content="{l:Tr Report.KindIdea}" Command="{Binding ChooseIdeaCommand}"
+                     IsChecked="{Binding IsIdea, Mode=OneWay}" />
+      </StackPanel>
+
+      <TextBlock Classes="muted" FontSize="13" LineHeight="19" TextWrapping="Wrap" Text="{l:Tr Report.Intro}" />
+
+      <TextBox Text="{Binding ReportTitle}" Watermark="{l:Tr Report.TitleWatermark}" MaxLength="200" />
+      <TextBox Text="{Binding Description}" Watermark="{Binding DescriptionWatermark}" AcceptsReturn="True" TextWrapping="Wrap"
+               VerticalContentAlignment="Top" MinHeight="110" MaxHeight="220" MaxLength="5000" />
+
+      <!-- Informations techniques : montrées telles qu'elles seront publiées -->
+      <StackPanel Spacing="6">
+        <CheckBox IsChecked="{Binding IncludeDiagnostics}" Content="{l:Tr Report.IncludeDiagnostics}" />
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{l:Tr Report.DiagnosticsHint}" />
+        <Border CornerRadius="8" Padding="10,8" Background="{DynamicResource Surface}" IsVisible="{Binding IncludeDiagnostics}">
+          <SelectableTextBlock Text="{Binding DiagnosticsText}" TextWrapping="Wrap" FontSize="12" LineHeight="17"
+                               FontFamily="Cascadia Mono, Consolas, monospace" Opacity="0.85" />
+        </Border>
+      </StackPanel>
+
+      <!-- Journal à joindre (problème seulement) -->
+      <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsProblem}">
+        <TextBlock Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" Text="{l:Tr Report.LogHint}" />
+        <Button Grid.Column="1" Classes="soft" Content="{l:Tr Report.SaveLog}" Command="{Binding SaveLogCommand}" VerticalAlignment="Center" />
+      </Grid>
+
+      <!-- QR code : téléviseur sans navigateur, ou à la demande -->
+      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasQr}">
+        <ctl:QrCodeView Text="{Binding QrUrl}" Width="232" Height="232" />
+        <TextBlock Grid.Column="1" Classes="muted" FontSize="13" LineHeight="19" TextWrapping="Wrap" VerticalAlignment="Center"
+                   Margin="18,0,0,0" Text="{Binding QrHint}" />
+      </Grid>
+
+      <TextBlock Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" FontSize="13" LineHeight="19"
+                 FontWeight="SemiBold" Classes.reportError="{Binding StatusIsError}" />
+
+      <Grid ColumnDefinitions="*,Auto">
+        <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+          <Button Classes="flat" Content="{l:Tr Report.Copy}" Command="{Binding CopyReportCommand}" />
+          <Button Classes="flat" Content="{l:Tr Report.ShowQr}" Command="{Binding ShowQrCommand}" IsVisible="{Binding CanOpenBrowser}" />
+        </WrapPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
+          <Button Classes="soft" Content="{l:Tr Ui.Fermer}" Command="{Binding CloseCommand}" />
+          <Button x:Name="OpenButton" Classes="accent" Content="{l:Tr Report.OpenGitHub}" Command="{Binding OpenGitHubCommand}" IsVisible="{Binding CanOpenBrowser}" />
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </Border>
+</UserControl>

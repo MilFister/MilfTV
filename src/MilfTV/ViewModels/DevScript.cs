@@ -174,6 +174,36 @@ public static class DevScript
                         Log.Info($"DevScript commandes visibles={main.Player.ControlsVisible} survol={main.Player.PointerOverControls} pause={main.Player.IsPaused} chargement={main.Player.IsLoading} plein écran={main.IsFullscreen}");
                         break;
                     case "close": main.Player.Close(); break;
+                    case "report": main.ShowReport(arg == "idea" ? ReportKind.Idea : ReportKind.Problem); break;
+                    case "reporttitle": if (main.Dialog is ReportProblemViewModel repTitle) repTitle.ReportTitle = arg; break;
+                    case "reportdesc": if (main.Dialog is ReportProblemViewModel repDesc) repDesc.Description = arg.Replace("\\n", "\n"); break;
+                    case "reportqr": if (main.Dialog is ReportProblemViewModel repQr) repQr.ShowQrCommand.Execute(null); break;
+                    case "reportplayback": main.Player.ReportPlaybackProblemCommand.Execute(null); break;
+                    case "logreport":
+                        Log.Info("DevScript signalement plateforme : " + ProblemReport.PlatformSummary());
+                        Log.Info("DevScript signalement infos :\n" + ProblemReport.Diagnostics());
+                        if (main.Dialog is ReportProblemViewModel repLog)
+                        {
+                            var repKind = repLog.IsIdea ? ReportKind.Idea : ReportKind.Problem;
+                            var repDiag = repLog.IncludeDiagnostics ? repLog.DiagnosticsText : null;
+                            var repFull = ProblemReport.BuildUrl(repKind, repLog.ReportTitle, repLog.Description, repDiag, ProblemReport.MaxUrlLength);
+                            Log.Info($"DevScript signalement adresse ({repFull.Url.Length} car., raccourcie={repFull.Truncated}) : {repFull.Url}");
+                            Log.Info($"DevScript signalement QR ({repLog.QrUrl?.Length ?? 0} car.) : {repLog.QrUrl}");
+                            if (repLog.QrUrl is { } repQrUrl)
+                            {
+                                var repQrCode = Net.Codecrete.QrCodeGenerator.QrCode.EncodeText(repQrUrl, Net.Codecrete.QrCodeGenerator.QrCode.Ecc.Medium);
+                                Log.Info($"DevScript signalement QR : version {repQrCode.Version} ({repQrCode.Size} modules), raccourcie={repLog.QrTruncated} | aide : {repLog.QrHint}");
+                            }
+                            Log.Info($"DevScript signalement état : {repLog.Status} | navigateur={repLog.CanOpenBrowser}");
+                        }
+                        break;
+                    case "reportlog": System.IO.File.WriteAllText(arg, ReportLog.Create()); break;
+                    case "sanitize": Log.Info("DevScript masqué : " + ReportLog.Sanitize(arg)); break;
+                    case "logcrash": Log.Info("DevScript plantage précédent : " + (ReportLog.PreviousSessionCrash() ?? "aucun")); break;
+                    case "crash":
+                        // Exception non gérée sur un fil à part : arrêt du processus, comme un vrai plantage.
+                        new Thread(() => throw new InvalidOperationException("Plantage de test " + arg)).Start();
+                        break;
                     case "zapprev": main.Player.ZapPreviousCommand.Execute(null); break;
                     case "chdigit": main.Player.EnterChannelDigit(int.Parse(arg)); break;
                     case "logzap":
@@ -285,6 +315,9 @@ public static class DevScript
                         break;
                     case "editsave":
                         if (main.Dialog is ProfileEditorViewModel psv) _ = psv.SaveCommand.ExecuteAsync(null);
+                        break;
+                    case "editname":
+                        if (main.Dialog is ProfileEditorViewModel pnm) pnm.Name = arg;
                         break;
                     case "logavatars":
                         Log.Info($"DevScript avatars : {string.Join(", ", Data.SettingsStore.Current.Profiles.Select(x => x.Name + "=" + (x.Avatar ?? "initiale")))} | fichiers=[{string.Join(", ", System.IO.Directory.GetFiles(AppPaths.Avatars).Select(System.IO.Path.GetFileName))}] | éditeur={(main.Dialog as ProfileEditorViewModel)?.Avatar}");
@@ -874,6 +907,19 @@ public static class DevScript
                             foreach (var d in new[] { (Avalonia.Visual)lcc }.Concat(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(lcc)).Take(lca.Length > 2 ? int.Parse(lca[2]) : 25))
                                 Log.Info($"DevScript classe {arg} : {d.GetType().Name}.{string.Join('.', (d as Avalonia.StyledElement)?.Classes ?? new Avalonia.Controls.Classes())} " +
                                          $"à {Avalonia.VisualExtensions.TranslatePoint(d, new Avalonia.Point(0, 0), lcw)} taille {d.Bounds.Size} transfo={d.RenderTransform} visible={d.IsVisible}" + (d is Avalonia.Layout.Layoutable ly ? $" ha={ly.HorizontalAlignment} désiré={ly.DesiredSize}" : "") + (d is Avalonia.Controls.ContentControl cco ? $" hca={cco.HorizontalContentAlignment}" : d is Avalonia.Controls.Presenters.ContentPresenter cpr ? $" hca={cpr.HorizontalContentAlignment} pad={cpr.Padding}" : ""));
+                        break;
+                    case "resume":
+                        // Reprise depuis la rangée « Reprendre » de l'accueil (élément arg), comme un clic sur sa vignette.
+                        if (main.CurrentPage is HomeViewModel rh && rh.ContinueWatching.ElementAtOrDefault(int.Parse(arg)) is { } resumeEntry)
+                            await main.ResumeAsync(resumeEntry);
+                        break;
+                    case "logrows":
+                        if (main.CurrentPage is HomeViewModel lr)
+                            Log.Info($"DevScript rangées : reprendre=[{string.Join(", ", lr.ContinueWatching.Select(w => w.Title + " " + w.Subtitle))}] " +
+                                     $"séries=[{string.Join(", ", lr.SeriesInProgress.Select(sp => $"{sp.Series.Name} ({sp.State}, vue={sp.Series.IsWatched})"))}]");
+                        break;
+                    case "logserieslist":
+                        Log.Info("DevScript séries : " + string.Join(" | ", c.Series.Take(int.Parse(arg)).Select((x, k) => $"{k}={x.Name}")));
                         break;
                     case "loghome":
                         if (main.CurrentPage is HomeViewModel lh)

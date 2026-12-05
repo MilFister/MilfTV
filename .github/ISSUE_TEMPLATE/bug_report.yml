@@ -8,31 +8,26 @@ body:
         Thanks for taking the time to report a bug! You can write in English or in French.
         Merci de prendre le temps de signaler un bug ! Vous pouvez écrire en français ou en anglais.
 
+        **Tip:** in MilfTV, *Settings › Data and about › Report a problem* fills in this form for you and prepares a log with your server addresses masked.
+        **Astuce :** dans MilfTV, *Paramètres › Données et à propos › Signaler un problème* remplit ce formulaire pour vous et prépare un journal où les adresses de vos serveurs sont masquées.
+
         **Never post your IPTV server address, username or password.** / **Ne publiez jamais l'adresse, l'identifiant ou le mot de passe de votre serveur IPTV.**
   - type: input
     id: version
     attributes:
       label: MilfTV version / Version de MilfTV
       description: Settings › Data and about (bottom of the page). / Paramètres › Données et à propos (en bas de la page).
-      placeholder: 1.0.0-beta.2
-    validations:
-      required: true
-  - type: dropdown
-    id: install
-    attributes:
-      label: Installation
-      options:
-        - Installer / Programme d'installation (Setup.exe)
-        - Installer for Windows on ARM / Programme d'installation pour Windows sur ARM (arm64-Setup.exe)
-        - Portable version / Version portable (zip)
-        - Built from source / Compilé depuis les sources
+      placeholder: 1.0.0-beta.3
     validations:
       required: true
   - type: input
-    id: windows
+    id: platform
     attributes:
-      label: Windows version and graphics card / Version de Windows et carte graphique
-      placeholder: Windows 11 24H2, NVIDIA GeForce RTX 3060
+      label: Platform and device / Plateforme et appareil
+      description: |
+        Windows: version and graphics card. Android: version and device model, phone or Android TV app.
+        Windows : version et carte graphique. Android : version et modèle de l'appareil, appli téléphone ou Android TV.
+      placeholder: "Windows 11 24H2, NVIDIA GeForce RTX 3060 / Android 14, Samsung Galaxy S23 / Android TV 12, Chromecast with Google TV"
     validations:
       required: true
   - type: dropdown
@@ -60,10 +55,15 @@ body:
         2. Play a channel / Lancer une chaîne
         3. ...
   - type: textarea
+    id: diagnostics
+    attributes:
+      label: Technical information / Informations techniques
+      description: Filled in by MilfTV when you report from the app (no address, no credentials). / Rempli par MilfTV quand vous signalez depuis l'appli (ni adresse, ni identifiant).
+      render: text
+  - type: textarea
     id: logs
     attributes:
       label: Log / Journal
       description: |
-        Settings › Data and about › Open logs folder, then paste the end of `milftv.log`. Check it first: it may contain your server address.
-        Paramètres › Données et à propos › Ouvrir le dossier des journaux, puis collez la fin de `milftv.log`. Relisez-le avant : il peut contenir l'adresse de votre serveur.
-      render: text
+        From the app: Report a problem › Save the log, then drag the file here (server addresses and credentials are masked). Otherwise, on Windows: Settings › Data and about › Open logs folder, and paste the end of `milftv.log` after checking it.
+        Depuis l'appli : Signaler un problème › Enregistrer le journal, puis glissez le fichier ici (adresses des serveurs et identifiants masqués). Sinon, sous Windows : Paramètres › Données et à propos › Ouvrir le dossier des journaux, et collez la fin de `milftv.log` après l'avoir relue.

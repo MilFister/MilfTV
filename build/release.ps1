@@ -79,6 +79,22 @@ foreach ($f in 'libmpv-2.dll', 'vulkan-1.dll') {
 if (-not $UpdateRepo) { Write-Warning "Sans -UpdateRepo, cette version ne cherchera pas de mises a jour." }
 if ($Upload -and -not $env:GITHUB_TOKEN) { throw "-Upload : definissez d'abord `$env:GITHUB_TOKEN (jeton GitHub avec le droit contents:write)." }
 
+# Fichiers que THIRD-PARTY-NOTICES.md cite sur la page de cette version (archive des sources de libmpv, exigee par la GPL) :
+# ils doivent se trouver dans artifacts\sources et sont joints a la version avec -Upload, avec leur empreinte (.sha256).
+# Une version qui garde la meme libmpv cite la page de la version precedente : rien a joindre.
+$noticesText = Get-Content (Join-Path $root 'THIRD-PARTY-NOTICES.md') -Raw -Encoding UTF8
+$sourceNames = @([regex]::Matches($noticesText, "releases/download/v$([regex]::Escape($Version))/([^\s<>()``]+)") |
+    ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+$sourceFiles = @(foreach ($n in $sourceNames) {
+    $f = Join-Path $root "artifacts\sources\$n"
+    if (-not (Test-Path $f)) {
+        $msg = "THIRD-PARTY-NOTICES.md cite $n sur la page de la version $Version, mais artifacts\sources\$n est absent."
+        if ($Upload) { throw $msg } else { Write-Warning $msg; continue }
+    }
+    $f
+    if (Test-Path "$f.sha256") { "$f.sha256" }
+})
+
 Write-Host "== Publication de MilfTV $Version ($Arch)" -ForegroundColor Cyan
 if (Test-Path $pub) { Remove-Item $pub -Recurse -Force }
 # Outils de test retires des versions publiees, sauf demande explicite (-DevTools) pour tester une publication.
@@ -118,7 +134,7 @@ try {
         $ch = if ($a -eq 'x64') { $baseChannel } else { "$baseChannel-$a" }
         @{ Arch = $a; Setup = "$PackId-$ch-Setup.exe"; Portable = "$PackId-$ch-Portable.zip" }
     }
-    $body = Get-ReleaseBody $Version $packages
+    $body = Get-ReleaseBody $Version $packages @($sourceFiles | Where-Object { $_ -notlike '*.sha256' } | ForEach-Object { Split-Path $_ -Leaf })
     if ($body) {
         $notes = Join-Path $root "artifacts\notes-$Version.md"
         [IO.File]::WriteAllText($notes, $body, (New-Object Text.UTF8Encoding($false)))
@@ -140,6 +156,22 @@ try {
         if ($Merge -or $Arch -ne 'x64') { $up += '--merge' }
         dotnet @up
         if ($LASTEXITCODE) { throw "vpk upload a echoue." }
+
+        # Sources citees par THIRD-PARTY-NOTICES.md : jointes une seule fois (la publication arm64 les retrouve deja).
+        if ($sourceFiles) {
+            Write-Host "== Code source joint a la version" -ForegroundColor Cyan
+            $repoSlug = ($UpdateRepo -replace '^https://github\.com/', '' -replace '\.git$', '').TrimEnd('/')
+            $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+            $release = Invoke-RestMethod "https://api.github.com/repos/$repoSlug/releases/tags/v$Version" -Headers $headers
+            $uploadBase = $release.upload_url -replace '\{.*\}$', ''
+            foreach ($f in $sourceFiles) {
+                $name = Split-Path $f -Leaf
+                if (@($release.assets | ForEach-Object { $_.name }) -contains $name) { Write-Host "  deja jointe : $name"; continue }
+                Write-Host "  $name ($([math]::Round((Get-Item $f).Length / 1MB)) Mo)"
+                Invoke-RestMethod "$uploadBase`?name=$([uri]::EscapeDataString($name))" -Method Post -Headers $headers `
+                    -ContentType 'application/octet-stream' -InFile $f -TimeoutSec 7200 | Out-Null
+            }
+        }
     }
 }
 finally {

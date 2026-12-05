@@ -9,7 +9,7 @@
   <img alt="Windows 10 und 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows">
   <img alt="Android 8.0 und neuer, Android TV" src="https://img.shields.io/badge/Android-8.0%2B%20%7C%20TV-3DDC84?logo=android">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet">
-  <a href="LICENSE"><img alt="Lizenz: GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue"></a>
+  <a href="LICENSE"><img alt="Lizenz: GPL-3.0-or-later" src="https://img.shields.io/badge/Lizenz-GPL--3.0--or--later-blue"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <b>Deutsch</b> · <a href="README.it.md">Italiano</a> · <a href="README.pt.md">Português</a></p>
@@ -42,7 +42,7 @@
 
 **IPTV-Quellen**
 - Xtream-Codes-Konten, M3U/M3U8-Playlists (Link oder lokale Datei) und MAC/Stalker-Portale (Beta).
-- Jedes Profil hat eigene Quellen, privat oder geteilt; ein Profil ohne Quelle erhält die kostenlose Playlist „TV gratuite France“ (iptv-org).
+- Jedes Profil hat eigene Quellen, privat oder geteilt.
 
 **Live-TV**
 - Sender nach Kategorien mit der laufenden Sendung und ihrem Fortschritt, Lieblingssender und zuletzt gesehene Sender.
@@ -127,7 +127,7 @@ Laden Sie die neueste Version auf der Seite [Releases](https://github.com/MilFis
 ## Erste Schritte
 
 1. **Erstellen Sie Ihr Profil** beim ersten Start (Name, Avatar, optionales Passwort).
-2. **Fügen Sie eine Quelle hinzu**: ein Xtream-Codes-Konto (Server, Benutzername, Passwort), eine M3U-Playlist (Link oder Datei) oder ein MAC-Portal. Ohne Quelle wird die kostenlose Playlist „TV gratuite France“ hinzugefügt.
+2. **Fügen Sie eine Quelle hinzu**: ein Xtream-Codes-Konto (Server, Benutzername, Passwort), eine M3U-Playlist (Link oder Datei) oder ein MAC-Portal.
 3. **Optional: Fügen Sie einen TMDB-Schlüssel hinzu** unter Einstellungen › Poster und Details, um hochwertige Poster, Inhaltsangaben, Besetzung und Trailer zu erhalten. Der Schlüssel ist kostenlos auf [themoviedb.org](https://www.themoviedb.org/settings/api).
 4. Entdecken Sie **Live-TV**, das **TV-Programm**, **Filme** und **Serien**. Unter Windows öffnet ein Rechtsklick auf das Video Ton, Untertitel und mehr.
 5. **Mehrere Geräte?** Erstellen Sie auf dem ersten eine [entfernte Konfiguration](#entfernte-konfiguration) und öffnen Sie sie dann auf den anderen: Sie müssen nichts erneut eingeben.
@@ -184,7 +184,6 @@ MilfTV hat **kein Konto, keine Werbung und keine Telemetrie**. Es verbindet sich
 - TMDB, wenn Sie einen Schlüssel eingegeben haben (Poster, Details, Trailersuche);
 - YouTube (erweiterter Datenschutzmodus), um Trailer abzuspielen;
 - GitHub, um nach Updates zu suchen (Windows);
-- dem Projekt iptv-org, nur wenn die kostenlose Playlist verwendet wird;
 - dem Speicher Ihrer entfernten Konfiguration, falls Sie eine erstellt haben;
 - den Fernsehern und Chromecasts in Ihrem lokalen Netzwerk, wenn Sie das Menü Übertragung öffnen.
 
@@ -240,6 +239,7 @@ Im Programmführer: Hoch und Runter wechseln den Sender, Links und Rechts spring
 - **Android: „App nicht installiert“**: Eine mit einem anderen Schlüssel signierte Version von MilfTV ist bereits installiert (zum Beispiel ein Test-Build). Exportieren Sie eine Sicherung, deinstallieren Sie diese Version und installieren Sie dann die neue APK.
 - **Android: Die Aufnahme stoppt, wenn die App in den Hintergrund wechselt**: Erlauben Sie die Benachrichtigungen von MilfTV und nehmen Sie MilfTV von der Akkuoptimierung aus, falls Ihr Gerät einen aggressiven Energiesparmodus hat.
 - **Passwörter müssen neu eingegeben werden**: MilfTV weist Sie darauf hin, wenn gespeicherte Passwörter nicht entschlüsselt werden können (von einem anderen Gerät kopierte Daten, zurückgesetzter Verschlüsselungsschlüssel); geben Sie sie unter Einstellungen › IPTV-Quellen erneut ein.
+- **Problem in der App melden**: Einstellungen › Daten und Info › Problem melden bereitet eine vorausgefüllte Meldung auf GitHub vor (GitHub-Konto nötig), mit den technischen Informationen, und speichert ein Protokoll zum Anhängen, in dem Serveradressen, Profil- und Quellennamen sowie Zugangsdaten unkenntlich gemacht sind. Unter Android TV scannen Sie den QR-Code mit Ihrem Smartphone. Nach einem Absturz bietet MilfTV beim nächsten Start an, ihn zu melden.
 - **Protokolle**: Einstellungen › Daten und Info › Protokollordner öffnen. Hängen Sie das neueste Protokoll nach einem kurzen Blick an Ihre Fehlermeldung an: Es kann die Adresse Ihres Servers enthalten.
 
 ## Aus dem Quellcode erstellen
@@ -256,7 +256,7 @@ dotnet build src/MilfTV -c Debug
 3. Release-Build mit Installationsprogramm (Velopack, wiederhergestellt über `dotnet tool restore`):
 
 ```powershell
-.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.3 -Channel beta
+.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.4 -Channel beta
 ```
 
 `build\release.ps1` veröffentlicht eine einzelne ausführbare Datei, erstellt das Installationsprogramm, die portable Version und die Update-Pakete in `artifacts\releases`, fügt die Versionshinweise bei und kann auf GitHub veröffentlichen (`-Upload`, mit `$env:GITHUB_TOKEN`) oder die Dateien signieren (`-SignParams`, `-AzureSignFile`). `build\changelog.ps1` erzeugt die `CHANGELOG`-Dateien aus `src/MilfTV/Assets/changelog.json`, das auch die App anzeigt.
@@ -298,6 +298,6 @@ Siehe [CHANGELOG.de.md](CHANGELOG.de.md), auch in der App verfügbar (Einstellun
 
 ## Lizenz
 
-MilfTV ist freie Software unter der [GNU General Public License v3.0](LICENSE). Es enthält Komponenten von Drittanbietern (libmpv, libmpv-android und FFmpeg, den Vulkan-Loader, Avalonia, SkiaSharp, SSH.NET…), die mit ihren Lizenzen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) aufgeführt sind.
+MilfTV ist freie Software unter der [GNU General Public License](LICENSE), Version 3 oder (nach Ihrer Wahl) jeder späteren Version (GPL-3.0-or-later). Es enthält Komponenten von Drittanbietern (libmpv, libmpv-android und FFmpeg, den Vulkan-Loader, Avalonia, SkiaSharp, SSH.NET…), die mit ihren Lizenzen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) aufgeführt sind.
 
 Dieses Produkt verwendet die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert.

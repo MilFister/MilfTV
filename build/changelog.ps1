@@ -67,7 +67,8 @@ function Write-ChangelogFiles([string]$dir) {
 
 # Texte de la page d'une version sur GitHub : anglais visible, autres langues repliables.
 # $packages : une entree par architecture publiee, @{ Arch = 'x64' | 'arm64'; Setup = '...exe'; Portable = '...zip' }.
-function Get-ReleaseBody([string]$version, $packages) {
+# $sources : noms des archives de code source jointes a la version (libmpv pour Windows), listees apres les paquets.
+function Get-ReleaseBody([string]$version, $packages, [string[]]$sources = @()) {
     $cl = Get-Changelog
     $entry = $cl.versions | Where-Object { $_.version -eq $version } | Select-Object -First 1
     if (-not $entry) { return $null }
@@ -83,6 +84,16 @@ function Get-ReleaseBody([string]$version, $packages) {
             }
             $lines.Add("- **$($p.Setup)** ($($labels.setupKind)): $($labels.setup)")
             $lines.Add("- **$($p.Portable)** ($($labels.portableKind)): $($labels.portable)")
+            $lines.Add('')
+        }
+        if ($sources) {
+            # Titre en gras comme ceux des architectures, sinon la ligne se fondrait dans la liste ARM64.
+            if (@($packages).Count -gt 1) {
+                $kind = [string]$labels.sourcesKind
+                $lines.Add("**$($kind.Substring(0, 1).ToUpperInvariant() + $kind.Substring(1))**")
+                $lines.Add('')
+            }
+            foreach ($s in $sources) { $lines.Add("- **$s** ($($labels.sourcesKind)): $($labels.sources)") }
             $lines.Add('')
         }
         $lines.Add("> $($labels.smartscreen)")

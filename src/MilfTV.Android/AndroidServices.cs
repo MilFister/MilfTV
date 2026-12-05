@@ -25,6 +25,15 @@ internal static class AndroidServices
         Platform.ProtectHandler = Protect;
         Platform.UnprotectHandler = Unprotect;
         Platform.OpenUrlHandler = url => OpenUrl(context, url);
+        Platform.CanOpenWebHandler = () => CanOpenWeb(context);
+        Platform.DeviceInfoHandler = () =>
+        {
+            var release = global::Android.OS.Build.VERSION.Release;
+            var api = (int)global::Android.OS.Build.VERSION.SdkInt;
+            var maker = global::Android.OS.Build.Manufacturer;
+            var model = global::Android.OS.Build.Model;
+            return $"Android {release} (API {api}), {maker} {model}";
+        };
         Platform.RestartHandler = () => Restart(context);
         Platform.PlayerModeHandler = open =>
         {
@@ -217,6 +226,15 @@ internal static class AndroidServices
     }
 
     // ───────────── Liens et relance ─────────────
+
+    /// <summary>Un navigateur (ou une autre appli) sait ouvrir une page https : souvent faux sur un téléviseur, dont le
+    /// système déclare un faux navigateur (com.android.tv.frameworkpackagestubs) qui affiche seulement « aucune appli ».</summary>
+    private static bool CanOpenWeb(Context context)
+    {
+        var intent = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse("https://github.com/"));
+        var handlers = context.PackageManager!.QueryIntentActivities(intent, 0);
+        return handlers.Any(h => h.ActivityInfo?.PackageName is { } p && p != "com.android.tv.frameworkpackagestubs");
+    }
 
     private static void OpenUrl(Context context, string url)
     {

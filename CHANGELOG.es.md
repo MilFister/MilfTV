@@ -4,6 +4,27 @@
 
 Todos los cambios destacados de MilfTV, del más reciente al más antiguo.
 
+## 1.0.0-beta.4
+
+*Publicada el 2026-12-05*
+
+Informa de un problema o propón una idea desde la aplicación: un formulario prepara el informe en GitHub, con la información técnica y un registro en el que se ocultan tus direcciones y credenciales; en Android TV, un código QR para escanear con tu teléfono.
+
+### Novedades
+
+- Informar de un problema y Proponer una idea (Ajustes › Datos y acerca de): título, descripción e información técnica (versión, sistema, dispositivo, ajustes de vídeo, tipos de fuentes, nunca una dirección ni credenciales), mostrada antes del envío. «Abrir en GitHub» abre el informe ya rellenado en el navegador: solo queda iniciar sesión y enviarlo.
+- Registro para adjuntar: «Guardar el registro» prepara una copia del final del registro en la que se ocultan las direcciones de los servidores, las direcciones IP y MAC, los correos, los nombres de los perfiles y de las fuentes y las credenciales. También sirve en Android, donde el registro no era accesible.
+- Android TV y dispositivos sin navegador: un código QR abre el informe ya rellenado en tu teléfono. En la pantalla «Reproducción imposible», el botón Informar incluye el tipo de contenido y el mensaje de error; y si MilfTV se cerró por un error, una notificación propone informar de él en el siguiente inicio.
+
+### Cambios
+
+- La lista gratuita «TV gratuite France» ya no se añade automáticamente a los perfiles sin fuente: MilfTV es solo un reproductor y no proporciona ningún canal. Un perfil sin fuente se abre en la pantalla de bienvenida, que propone añadir una. Los perfiles que ya tienen esta lista la conservan: elimínala en Ajustes › Fuentes IPTV si no la usas.
+- Licencia precisada: MilfTV se distribuye bajo la GPL, versión 3 o cualquier versión posterior (GPL-3.0-or-later). Los avisos de licencia indican ahora las versiones exactas de libmpv incluidas en Windows y Android, y dónde encontrar su código fuente. El código fuente completo de libmpv para Windows se adjunta a esta versión.
+
+### Correcciones
+
+- Una serie terminada sale de «Tus series en curso» en la pantalla de inicio en cuanto acaba su último episodio, aunque se haya iniciado desde el inicio; antes había que abrir su ficha y reiniciar MilfTV. Del mismo modo, una serie marcada como vista (o de nuevo en curso) desde su ficha se actualiza enseguida en el inicio.
+
 ## 1.0.0-beta.3
 
 *Publicada el 2026-11-29*

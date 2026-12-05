@@ -13,7 +13,9 @@
       "smartscreen": "The installer is not signed yet. If Windows SmartScreen shows a warning, click \"More info\", then \"Run anyway\".",
       "changes": "What's in this version",
       "x64": "Windows 64-bit (Intel / AMD)",
-      "arm64": "Windows on ARM (ARM64, e.g. Snapdragon)"
+      "arm64": "Windows on ARM (ARM64, e.g. Snapdragon)",
+      "sourcesKind": "source code",
+      "sources": "complete source code of the libmpv shipped with the Windows version (GPL), with its SHA-256 checksum in the .sha256 file. Not needed to use MilfTV."
     },
     "fr": {
       "name": "Français",
@@ -28,7 +30,9 @@
       "smartscreen": "Le programme d'installation n'est pas encore signé. Si Windows SmartScreen affiche un avertissement, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».",
       "changes": "Contenu de cette version",
       "x64": "Windows 64 bits (Intel / AMD)",
-      "arm64": "Windows sur ARM (ARM64, par ex. Snapdragon)"
+      "arm64": "Windows sur ARM (ARM64, par ex. Snapdragon)",
+      "sourcesKind": "code source",
+      "sources": "code source complet de la libmpv livrée avec la version Windows (GPL), avec son empreinte SHA-256 dans le fichier .sha256. Inutile pour utiliser MilfTV."
     },
     "es": {
       "name": "Español",
@@ -43,7 +47,9 @@
       "smartscreen": "El instalador aún no está firmado. Si Windows SmartScreen muestra un aviso, haz clic en «Más información» y luego en «Ejecutar de todas formas».",
       "changes": "Contenido de esta versión",
       "x64": "Windows de 64 bits (Intel / AMD)",
-      "arm64": "Windows en ARM (ARM64, p. ej. Snapdragon)"
+      "arm64": "Windows en ARM (ARM64, p. ej. Snapdragon)",
+      "sourcesKind": "código fuente",
+      "sources": "código fuente completo de la libmpv incluida en la versión para Windows (GPL), con su suma SHA-256 en el archivo .sha256. No hace falta para usar MilfTV."
     },
     "de": {
       "name": "Deutsch",
@@ -58,7 +64,9 @@
       "smartscreen": "Das Installationsprogramm ist noch nicht signiert. Wenn Windows SmartScreen eine Warnung anzeigt, klicken Sie auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.",
       "changes": "Inhalt dieser Version",
       "x64": "Windows 64 Bit (Intel / AMD)",
-      "arm64": "Windows on ARM (ARM64, z. B. Snapdragon)"
+      "arm64": "Windows on ARM (ARM64, z. B. Snapdragon)",
+      "sourcesKind": "Quellcode",
+      "sources": "vollständiger Quellcode der mit der Windows-Version ausgelieferten libmpv (GPL), mit SHA-256-Prüfsumme in der Datei .sha256. Für die Nutzung von MilfTV nicht nötig."
     },
     "it": {
       "name": "Italiano",
@@ -73,7 +81,9 @@
       "smartscreen": "Il programma di installazione non è ancora firmato. Se Windows SmartScreen mostra un avviso, fai clic su «Ulteriori informazioni», poi su «Esegui comunque».",
       "changes": "Contenuto di questa versione",
       "x64": "Windows a 64 bit (Intel / AMD)",
-      "arm64": "Windows su ARM (ARM64, ad es. Snapdragon)"
+      "arm64": "Windows su ARM (ARM64, ad es. Snapdragon)",
+      "sourcesKind": "codice sorgente",
+      "sources": "codice sorgente completo della libmpv inclusa nella versione per Windows (GPL), con il checksum SHA-256 nel file .sha256. Non serve per usare MilfTV."
     },
     "pt": {
       "name": "Português",
@@ -88,10 +98,164 @@
       "smartscreen": "O instalador ainda não está assinado. Se o Windows SmartScreen mostrar um aviso, clique em «Mais informações» e depois em «Executar mesmo assim».",
       "changes": "Conteúdo desta versão",
       "x64": "Windows de 64 bits (Intel / AMD)",
-      "arm64": "Windows em ARM (ARM64, por ex. Snapdragon)"
+      "arm64": "Windows em ARM (ARM64, por ex. Snapdragon)",
+      "sourcesKind": "código-fonte",
+      "sources": "código-fonte completo da libmpv incluída na versão para Windows (GPL), com o checksum SHA-256 no ficheiro .sha256. Não é necessário para usar o MilfTV."
     }
   },
   "versions": [
+    {
+      "version": "1.0.0-beta.4",
+      "date": "2026-12-05",
+      "summary": {
+        "en": "Report a problem or suggest an idea from the app: a form prepares the report on GitHub, with technical information and a log in which your addresses and credentials are masked; on Android TV, a QR code to scan with your phone.",
+        "fr": "Signalez un problème ou proposez une idée depuis l'application : un formulaire prépare le signalement sur GitHub, avec les informations techniques et un journal où vos adresses et identifiants sont masqués ; sur Android TV, un QR code à scanner avec votre téléphone.",
+        "es": "Informa de un problema o propón una idea desde la aplicación: un formulario prepara el informe en GitHub, con la información técnica y un registro en el que se ocultan tus direcciones y credenciales; en Android TV, un código QR para escanear con tu teléfono.",
+        "de": "Melden Sie ein Problem oder schlagen Sie eine Idee direkt in der App vor: Ein Formular bereitet die Meldung auf GitHub vor, mit den technischen Informationen und einem Protokoll, in dem Ihre Adressen und Zugangsdaten unkenntlich gemacht sind; unter Android TV ein QR-Code zum Scannen mit dem Smartphone.",
+        "it": "Segnala un problema o proponi un'idea dall'app: un modulo prepara la segnalazione su GitHub, con le informazioni tecniche e un log in cui indirizzi e credenziali sono nascosti; su Android TV, un codice QR da inquadrare con il telefono.",
+        "pt": "Comunique um problema ou sugira uma ideia a partir da aplicação: um formulário prepara a comunicação no GitHub, com as informações técnicas e um registo em que os seus endereços e credenciais ficam ocultos; no Android TV, um código QR para ler com o telemóvel."
+      },
+      "sections": {
+        "en": [
+          {
+            "title": "New",
+            "items": [
+              "Report a problem and Suggest an idea (Settings › Data and about): title, description and technical information (version, system, device, video settings, source types, never an address or credentials), shown before sending. \"Open on GitHub\" opens the pre-filled report in the browser: you only need to sign in and submit.",
+              "Log to attach: \"Save the log\" prepares a copy of the end of the log in which server addresses, IP and MAC addresses, e-mails, profile and source names and credentials are masked. It also works on Android, where the log could not be reached.",
+              "Android TV and devices without a browser: a QR code opens the pre-filled report on your phone. On the \"Playback failed\" screen, the Report button fills in the content type and the error message; and if MilfTV closed because of an error, a notification offers to report it at the next start."
+            ]
+          },
+          {
+            "title": "Changes",
+            "items": [
+              "The free \"TV gratuite France\" playlist is no longer added automatically to profiles without a source: MilfTV is only a player and does not provide any channel. A profile without a source opens on the welcome screen, which offers to add one. Profiles that already have this playlist keep it: delete it in Settings › IPTV sources if you do not use it.",
+              "Licence clarified: MilfTV is released under the GPL, version 3 or any later version (GPL-3.0-or-later). The licence notices now give the exact versions of libmpv shipped on Windows and Android, and where to find their source code. The complete source code of libmpv for Windows is attached to this release."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "A finished series now leaves \"Series you're watching\" on the home screen as soon as its last episode ends, even when started from the home screen; before, you had to open its page and then restart MilfTV. Likewise, a series marked as watched (or in progress again) from its page is updated on the home screen right away."
+            ]
+          }
+        ],
+        "fr": [
+          {
+            "title": "Nouveautés",
+            "items": [
+              "Signaler un problème et Proposer une idée (Paramètres › Données et à propos) : titre, description et informations techniques (version, système, appareil, réglages vidéo, types de sources, jamais d'adresse ni d'identifiant), affichées avant l'envoi. « Ouvrir sur GitHub » ouvre le signalement déjà rempli dans le navigateur : il ne reste qu'à se connecter et à valider.",
+              "Journal à joindre : « Enregistrer le journal » prépare une copie de la fin du journal où sont masqués les adresses des serveurs, les adresses IP et MAC, les e-mails, les noms des profils et des sources et les identifiants. Elle sert aussi sous Android, où le journal n'était pas accessible.",
+              "Android TV et appareils sans navigateur : un QR code ouvre le signalement pré-rempli sur votre téléphone. Sur l'écran « Lecture impossible », le bouton Signaler reprend le type de contenu et le message d'erreur ; et si MilfTV s'est fermé sur une erreur, une notification propose de la signaler au démarrage suivant."
+            ]
+          },
+          {
+            "title": "Changements",
+            "items": [
+              "La playlist gratuite « TV gratuite France » n'est plus ajoutée d'office aux profils sans source : MilfTV est uniquement un lecteur et ne fournit aucune chaîne. Un profil sans source arrive sur l'écran d'accueil, qui propose d'en ajouter une. Les profils qui ont déjà cette playlist la gardent : supprimez-la dans Paramètres › Sources IPTV si vous ne l'utilisez pas.",
+              "Licence précisée : MilfTV est distribué sous la GPL, version 3 ou toute version ultérieure (GPL-3.0-or-later). Les mentions de licence indiquent maintenant les versions exactes de libmpv livrées sous Windows et Android, et où trouver leur code source. Le code source complet de libmpv pour Windows est joint à cette version."
+            ]
+          },
+          {
+            "title": "Corrections",
+            "items": [
+              "Une série terminée quitte « Vos séries en cours » de l'accueil dès la fin de son dernier épisode, même lancé depuis l'accueil ; il fallait auparavant ouvrir sa fiche puis redémarrer MilfTV. De même, une série marquée vue (ou de nouveau en cours) depuis sa fiche est mise à jour aussitôt sur l'accueil."
+            ]
+          }
+        ],
+        "es": [
+          {
+            "title": "Novedades",
+            "items": [
+              "Informar de un problema y Proponer una idea (Ajustes › Datos y acerca de): título, descripción e información técnica (versión, sistema, dispositivo, ajustes de vídeo, tipos de fuentes, nunca una dirección ni credenciales), mostrada antes del envío. «Abrir en GitHub» abre el informe ya rellenado en el navegador: solo queda iniciar sesión y enviarlo.",
+              "Registro para adjuntar: «Guardar el registro» prepara una copia del final del registro en la que se ocultan las direcciones de los servidores, las direcciones IP y MAC, los correos, los nombres de los perfiles y de las fuentes y las credenciales. También sirve en Android, donde el registro no era accesible.",
+              "Android TV y dispositivos sin navegador: un código QR abre el informe ya rellenado en tu teléfono. En la pantalla «Reproducción imposible», el botón Informar incluye el tipo de contenido y el mensaje de error; y si MilfTV se cerró por un error, una notificación propone informar de él en el siguiente inicio."
+            ]
+          },
+          {
+            "title": "Cambios",
+            "items": [
+              "La lista gratuita «TV gratuite France» ya no se añade automáticamente a los perfiles sin fuente: MilfTV es solo un reproductor y no proporciona ningún canal. Un perfil sin fuente se abre en la pantalla de bienvenida, que propone añadir una. Los perfiles que ya tienen esta lista la conservan: elimínala en Ajustes › Fuentes IPTV si no la usas.",
+              "Licencia precisada: MilfTV se distribuye bajo la GPL, versión 3 o cualquier versión posterior (GPL-3.0-or-later). Los avisos de licencia indican ahora las versiones exactas de libmpv incluidas en Windows y Android, y dónde encontrar su código fuente. El código fuente completo de libmpv para Windows se adjunta a esta versión."
+            ]
+          },
+          {
+            "title": "Correcciones",
+            "items": [
+              "Una serie terminada sale de «Tus series en curso» en la pantalla de inicio en cuanto acaba su último episodio, aunque se haya iniciado desde el inicio; antes había que abrir su ficha y reiniciar MilfTV. Del mismo modo, una serie marcada como vista (o de nuevo en curso) desde su ficha se actualiza enseguida en el inicio."
+            ]
+          }
+        ],
+        "de": [
+          {
+            "title": "Neu",
+            "items": [
+              "Problem melden und Idee vorschlagen (Einstellungen › Daten und Info): Titel, Beschreibung und technische Informationen (Version, System, Gerät, Videoeinstellungen, Quellentypen, niemals Adressen oder Zugangsdaten), die vor dem Senden angezeigt werden. „Auf GitHub öffnen“ öffnet die vorausgefüllte Meldung im Browser: Sie müssen sich nur anmelden und absenden.",
+              "Protokoll zum Anhängen: „Protokoll speichern“ erstellt eine Kopie vom Ende des Protokolls, in der Serveradressen, IP- und MAC-Adressen, E-Mail-Adressen, Profil- und Quellennamen sowie Zugangsdaten unkenntlich gemacht sind. Das funktioniert auch unter Android, wo das Protokoll bisher nicht erreichbar war.",
+              "Android TV und Geräte ohne Browser: Ein QR-Code öffnet die vorausgefüllte Meldung auf Ihrem Smartphone. Auf dem Bildschirm „Wiedergabe nicht möglich“ übernimmt die Schaltfläche Melden die Art des Inhalts und die Fehlermeldung; und wurde MilfTV wegen eines Fehlers beendet, bietet eine Benachrichtigung beim nächsten Start an, ihn zu melden."
+            ]
+          },
+          {
+            "title": "Änderungen",
+            "items": [
+              "Die kostenlose Playlist „TV gratuite France“ wird Profilen ohne Quelle nicht mehr automatisch hinzugefügt: MilfTV ist nur ein Player und stellt keine Sender bereit. Ein Profil ohne Quelle öffnet den Willkommensbildschirm, der anbietet, eine Quelle hinzuzufügen. Profile, die diese Playlist bereits haben, behalten sie: Löschen Sie sie unter Einstellungen › IPTV-Quellen, wenn Sie sie nicht verwenden.",
+              "Lizenz präzisiert: MilfTV steht unter der GPL, Version 3 oder jeder späteren Version (GPL-3.0-or-later). Die Lizenzhinweise nennen jetzt die genauen Versionen von libmpv unter Windows und Android und wo ihr Quellcode zu finden ist. Der vollständige Quellcode von libmpv für Windows liegt dieser Version bei."
+            ]
+          },
+          {
+            "title": "Korrekturen",
+            "items": [
+              "Eine fertig geschaute Serie verschwindet aus „Ihre angefangenen Serien“ auf der Startseite, sobald ihre letzte Folge endet, auch wenn sie von der Startseite aus gestartet wurde; bisher musste man ihre Seite öffnen und MilfTV neu starten. Ebenso wird eine auf ihrer Seite als gesehen (oder wieder angefangen) markierte Serie sofort auf der Startseite aktualisiert."
+            ]
+          }
+        ],
+        "it": [
+          {
+            "title": "Novità",
+            "items": [
+              "Segnala un problema e Proponi un'idea (Impostazioni › Dati e informazioni): titolo, descrizione e informazioni tecniche (versione, sistema, dispositivo, impostazioni video, tipi di sorgenti, mai indirizzi né credenziali), mostrate prima dell'invio. «Apri su GitHub» apre la segnalazione già compilata nel browser: basta accedere e inviare.",
+              "Log da allegare: «Salva il log» prepara una copia della parte finale del log in cui sono nascosti indirizzi dei server, indirizzi IP e MAC, e-mail, nomi dei profili e delle sorgenti e credenziali. Funziona anche su Android, dove il log non era accessibile.",
+              "Android TV e dispositivi senza browser: un codice QR apre la segnalazione già compilata sul telefono. Nella schermata «Riproduzione impossibile», il pulsante Segnala riporta il tipo di contenuto e il messaggio di errore; e se MilfTV si è chiuso per un errore, una notifica propone di segnalarlo all'avvio successivo."
+            ]
+          },
+          {
+            "title": "Modifiche",
+            "items": [
+              "La playlist gratuita «TV gratuite France» non viene più aggiunta automaticamente ai profili senza sorgenti: MilfTV è solo un lettore e non fornisce alcun canale. Un profilo senza sorgenti si apre sulla schermata di benvenuto, che propone di aggiungerne una. I profili che hanno già questa playlist la conservano: eliminala in Impostazioni › Sorgenti IPTV se non la usi.",
+              "Licenza precisata: MilfTV è distribuito sotto la GPL, versione 3 o qualsiasi versione successiva (GPL-3.0-or-later). Le note di licenza indicano ora le versioni esatte di libmpv incluse su Windows e Android e dove trovarne il codice sorgente. Il codice sorgente completo di libmpv per Windows è allegato a questa versione."
+            ]
+          },
+          {
+            "title": "Correzioni",
+            "items": [
+              "Una serie finita esce da «Le tue serie in corso» nella schermata iniziale appena termina il suo ultimo episodio, anche se avviato dalla schermata iniziale; prima bisognava aprirne la scheda e riavviare MilfTV. Allo stesso modo, una serie segnata come vista (o di nuovo in corso) dalla sua scheda viene aggiornata subito nella schermata iniziale."
+            ]
+          }
+        ],
+        "pt": [
+          {
+            "title": "Novidades",
+            "items": [
+              "Comunicar um problema e Sugerir uma ideia (Definições › Dados e acerca de): título, descrição e informações técnicas (versão, sistema, dispositivo, definições de vídeo, tipos de fontes, nunca endereços nem credenciais), mostradas antes do envio. «Abrir no GitHub» abre a comunicação já preenchida no navegador: basta iniciar sessão e submeter.",
+              "Registo para anexar: «Guardar o registo» prepara uma cópia do fim do registo em que ficam ocultos os endereços dos servidores, os endereços IP e MAC, os e-mails, os nomes dos perfis e das fontes e as credenciais. Também serve no Android, onde o registo não estava acessível.",
+              "Android TV e dispositivos sem navegador: um código QR abre a comunicação já preenchida no telemóvel. No ecrã «Reprodução impossível», o botão Comunicar inclui o tipo de conteúdo e a mensagem de erro; e se o MilfTV se fechou devido a um erro, uma notificação propõe comunicá-lo no arranque seguinte."
+            ]
+          },
+          {
+            "title": "Alterações",
+            "items": [
+              "A lista gratuita «TV gratuite France» já não é adicionada automaticamente aos perfis sem fonte: o MilfTV é apenas um leitor e não fornece nenhum canal. Um perfil sem fonte abre no ecrã de boas-vindas, que propõe adicionar uma. Os perfis que já têm esta lista mantêm-na: elimine-a em Definições › Fontes IPTV se não a utilizar.",
+              "Licença clarificada: o MilfTV é distribuído sob a GPL, versão 3 ou qualquer versão posterior (GPL-3.0-or-later). Os avisos de licença indicam agora as versões exatas da libmpv incluídas no Windows e no Android, e onde encontrar o respetivo código-fonte. O código-fonte completo da libmpv para Windows está anexado a esta versão."
+            ]
+          },
+          {
+            "title": "Correções",
+            "items": [
+              "Uma série terminada sai de «As suas séries em curso» no ecrã inicial assim que acaba o último episódio, mesmo iniciado a partir do ecrã inicial; antes era preciso abrir a sua ficha e reiniciar o MilfTV. Da mesma forma, uma série marcada como vista (ou de novo em curso) na sua ficha é atualizada de imediato no ecrã inicial."
+            ]
+          }
+        ]
+      }
+    },
     {
       "version": "1.0.0-beta.3",
       "date": "2026-11-29",

@@ -1254,6 +1254,14 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <summary>Adresse affichée, sans « https:// ».</summary>
     public string RepositoryLabel => AppVersion.RepositoryUrl.Replace("https://", "");
 
+    /// <summary>Signaler un problème sur GitHub (formulaire pré-rempli, journal masqué à joindre).</summary>
+    [RelayCommand]
+    private void ReportProblem() => _main.ShowReport(ReportKind.Problem);
+
+    /// <summary>Proposer une idée sur GitHub.</summary>
+    [RelayCommand]
+    private void ProposeIdea() => _main.ShowReport(ReportKind.Idea);
+
     /// <summary>Dépôt GitHub dans le navigateur : code source, versions, signalement de bugs.</summary>
     [RelayCommand]
     private void OpenRepository()

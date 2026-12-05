@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         You can write in English or in French. / Vous pouvez écrire en français ou en anglais.
+
+        In MilfTV, *Settings › Data and about › Suggest an idea* opens this form for you. / Dans MilfTV, *Paramètres › Données et à propos › Proposer une idée* ouvre ce formulaire pour vous.
   - type: textarea
     id: need
     attributes:
@@ -21,4 +23,4 @@ body:
     id: context
     attributes:
       label: Additional context / Contexte
-      description: Screenshots, examples from other apps… / Captures d'écran, exemples d'autres applications…
+      description: Screenshots, examples from other apps, your version and device… / Captures d'écran, exemples d'autres applications, votre version et votre appareil…

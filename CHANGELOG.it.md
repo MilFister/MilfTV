@@ -4,6 +4,27 @@
 
 Tutte le modifiche rilevanti di MilfTV, dalla più recente.
 
+## 1.0.0-beta.4
+
+*Pubblicata il 2026-12-05*
+
+Segnala un problema o proponi un'idea dall'app: un modulo prepara la segnalazione su GitHub, con le informazioni tecniche e un log in cui indirizzi e credenziali sono nascosti; su Android TV, un codice QR da inquadrare con il telefono.
+
+### Novità
+
+- Segnala un problema e Proponi un'idea (Impostazioni › Dati e informazioni): titolo, descrizione e informazioni tecniche (versione, sistema, dispositivo, impostazioni video, tipi di sorgenti, mai indirizzi né credenziali), mostrate prima dell'invio. «Apri su GitHub» apre la segnalazione già compilata nel browser: basta accedere e inviare.
+- Log da allegare: «Salva il log» prepara una copia della parte finale del log in cui sono nascosti indirizzi dei server, indirizzi IP e MAC, e-mail, nomi dei profili e delle sorgenti e credenziali. Funziona anche su Android, dove il log non era accessibile.
+- Android TV e dispositivi senza browser: un codice QR apre la segnalazione già compilata sul telefono. Nella schermata «Riproduzione impossibile», il pulsante Segnala riporta il tipo di contenuto e il messaggio di errore; e se MilfTV si è chiuso per un errore, una notifica propone di segnalarlo all'avvio successivo.
+
+### Modifiche
+
+- La playlist gratuita «TV gratuite France» non viene più aggiunta automaticamente ai profili senza sorgenti: MilfTV è solo un lettore e non fornisce alcun canale. Un profilo senza sorgenti si apre sulla schermata di benvenuto, che propone di aggiungerne una. I profili che hanno già questa playlist la conservano: eliminala in Impostazioni › Sorgenti IPTV se non la usi.
+- Licenza precisata: MilfTV è distribuito sotto la GPL, versione 3 o qualsiasi versione successiva (GPL-3.0-or-later). Le note di licenza indicano ora le versioni esatte di libmpv incluse su Windows e Android e dove trovarne il codice sorgente. Il codice sorgente completo di libmpv per Windows è allegato a questa versione.
+
+### Correzioni
+
+- Una serie finita esce da «Le tue serie in corso» nella schermata iniziale appena termina il suo ultimo episodio, anche se avviato dalla schermata iniziale; prima bisognava aprirne la scheda e riavviare MilfTV. Allo stesso modo, una serie segnata come vista (o di nuovo in corso) dalla sua scheda viene aggiornata subito nella schermata iniziale.
+
 ## 1.0.0-beta.3
 
 *Pubblicata il 2026-11-29*

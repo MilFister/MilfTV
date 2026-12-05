@@ -310,6 +310,8 @@ public sealed partial class CastViewModel : ObservableObject
             });
             ep.Progress = watched ? 100 : pos / Duration * 100;
             ep.IsWatched = watched;
+            // Série peut-être finie (ou plus finie : épisode revu en partie) : l'accueil et les pastilles suivent.
+            if (final && (watched || s.IsWatched)) _ = _main.RefreshSeriesCompletedAsync(s);
         }
         else if (_item is Movie m)
         {

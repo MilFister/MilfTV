@@ -22,6 +22,22 @@ public static class Platform
     /// <summary>Android : ouvre une adresse (navigateur, application YouTube…).</summary>
     public static Action<string>? OpenUrlHandler { get; set; }
 
+    /// <summary>Android : une application sait-elle ouvrir une page web ? Beaucoup de téléviseurs n'ont pas de navigateur.</summary>
+    public static Func<bool>? CanOpenWebHandler { get; set; }
+
+    /// <summary>Une page web peut s'ouvrir sur cet appareil (sinon : QR code à scanner avec un téléphone).</summary>
+    public static bool CanOpenWeb
+    {
+        get
+        {
+            try { return CanOpenWebHandler?.Invoke() ?? !IsMobile; }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>Android : système et appareil, pour un signalement (« Android 14 (API 34), Samsung SM-S911B »).</summary>
+    public static Func<string>? DeviceInfoHandler { get; set; }
+
     /// <summary>Android : chiffrement des secrets par une clé du magasin de clés du système (à la place de DPAPI).</summary>
     public static Func<byte[], byte[]>? ProtectHandler { get; set; }
     public static Func<byte[], byte[]>? UnprotectHandler { get; set; }

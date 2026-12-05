@@ -706,7 +706,9 @@ public sealed partial class SeriesDetailViewModel : DetailViewModelBase
             ? (re.Progress > 0 && !re.IsWatched ? Loc.T("Vod.ResumeEpisode", re.Code) : Loc.T("Vod.PlayEpisode", re.Code))
             : Seasons.FirstOrDefault()?.Episodes.FirstOrDefault() is { } first ? Loc.T("Vod.PlayEpisode", first.Code) : Loc.T("Vod.Play");
         UpdateWatchedFlags();
-        if (Seasons.Count > 0) Lib.SetSeriesCompleted(Series, SeriesWatched);
+        // Repère changé (série finie, ou nouveaux épisodes chez le fournisseur) : l'accueil gardait l'ancien état jusqu'au
+        // redémarrage. Annonce différée : cette méthode répond elle-même à WatchChanged.
+        if (Seasons.Count > 0 && Lib.SetSeriesCompleted(Series, SeriesWatched)) Avalonia.Threading.Dispatcher.UIThread.Post(MainVm.OnWatchChanged);
     }
 
     private void UpdateWatchedFlags()

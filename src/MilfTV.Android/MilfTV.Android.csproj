@@ -17,7 +17,7 @@
     <RootNamespace>MilfTV</RootNamespace>
     <ApplicationId>io.github.milfister.milftv</ApplicationId>
     <ApplicationTitle>MilfTV</ApplicationTitle>
-    <Version>1.0.0-beta.3</Version>
+    <Version>1.0.0-beta.4</Version>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <!-- versionCode (ApplicationVersion) et signature des versions publiées : ..\AndroidRelease.props. -->
     <!-- Téléphones et tablettes ARM 64 bits (la quasi-totalité aujourd'hui) et émulateur x86_64. -->
@@ -72,6 +72,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
     <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- QR code du signalement d'un problème (Android TV, appareil sans navigateur). Licence MIT. -->
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
     <!-- Compilent le code commun ; inactifs sur Android (DPAPI et mises à jour Velopack sont propres à Windows). -->
