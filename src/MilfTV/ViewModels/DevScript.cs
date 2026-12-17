@@ -419,6 +419,27 @@ public static class DevScript
                     case "lognext":
                         Log.Info($"DevScript suivant : épisode={main.Player.CurrentEpisode?.Code} suivant={main.Player.NextEpisode?.Code} décompte={main.Player.NextEpisodeCountdown} texte={main.Player.NextEpisodeText} position={main.Player.Engine.TimePos:0}/{main.Player.Engine.Duration:0} ouvert={main.Player.IsOpen}");
                         break;
+                    case "playepat":
+                        // playepat=série,saison,épisode (index) : comme « playep », pour un épisode donné ; journalise les saisons.
+                        var pa = arg.Split(',').Select(int.Parse).ToArray();
+                        main.OpenDetails(c.Series[pa[0]]);
+                        for (var k = 0; k < 80 && (main.CurrentPage as SeriesDetailViewModel)?.HasSeasons != true; k++) await Task.Delay(100);
+                        if (main.CurrentPage is SeriesDetailViewModel sda)
+                        {
+                            Log.Info($"DevScript saisons : {sda.Series.Name} → [{string.Join(", ", sda.Seasons.Select(s => s.Number + ":" + s.Episodes.Count))}]");
+                            if (pa[1] < sda.Seasons.Count && pa[2] < sda.Seasons[pa[1]].Episodes.Count)
+                                await main.PlayEpisodeAsync(sda.Series, sda.Seasons[pa[1]].Episodes[pa[2]], sda.Seasons[pa[1]].Episodes);
+                        }
+                        break;
+                    case "stepbtn":
+                        // Bouton Précédent (-1) ou Suivant (1), seulement s'il est actif, comme un clic.
+                        var stepCmd = arg == "-1" ? main.Player.GoPreviousCommand : main.Player.GoNextCommand;
+                        if (stepCmd.CanExecute(null)) stepCmd.Execute(null); else Log.Info("DevScript précédent/suivant : bouton inactif");
+                        break;
+                    case "logsteps":
+                        var ps = main.Player;
+                        Log.Info($"DevScript précédent/suivant : chaîne={ps.CurrentChannel?.Number} épisode={ps.CurrentEpisode?.Code} vu={ps.CurrentEpisode?.IsWatched} boutonsChaîne={ps.ShowChannelSteps} boutonsÉpisode={ps.ShowEpisodeSteps} précédent={ps.GoPreviousCommand.CanExecute(null)} suivant={ps.GoNextCommand.CanExecute(null)} liste=[{string.Join(" ", ps.ZapEpisodes.Select(e => e.Code + (e.IsWatched ? "✓" : "")))}] chaînes={ps.ZapChannels.Count} suivantAnnoncé={ps.NextEpisode?.Code} ouvert={ps.IsOpen}");
+                        break;
                     case "themefade": Views.MainWindow.ThemeFadeMs = int.Parse(arg); break;
                     case "markseason": if (main.CurrentPage is SeriesDetailViewModel msd) msd.ToggleSeasonWatchedCommand.Execute(null); break;
                     case "markseries": if (main.CurrentPage is SeriesDetailViewModel msr) msr.ToggleSeriesWatchedCommand.Execute(null); break;

@@ -4,6 +4,21 @@
 
 Alle wichtigen Änderungen an MilfTV, die neueste zuerst.
 
+## 1.0.0-beta.5
+
+*Veröffentlicht am 2026-12-17*
+
+Schaltflächen „Zurück“ und „Weiter“ im Player: Sender im Live-TV oder Folge einer Serie wechseln, auch von einer Staffel zur nächsten.
+
+### Neu
+
+- Schaltflächen „Zurück“ und „Weiter“ im Player, links und rechts von Zurückspulen / Vorspulen: im Live-TV wechseln sie zum benachbarten Sender der aktuellen Liste, in einer Serie zur benachbarten Folge, auch am Anfang oder Ende einer Staffel. Tastenkürzel: Bild ↑ / Bild ↓ sowie die Tasten „Vorheriger / Nächster Titel“ von Multimedia-Tastaturen und Fernbedienungen.
+
+### Änderungen
+
+- Am Ende der letzten Folge einer Staffel wird als nächste Folge die erste der folgenden Staffel angeboten.
+- Die Schaltfläche, die zum zuvor gesehenen Sender zurückkehrt (Taste Z), heißt jetzt „Zuletzt gesehener Sender“, damit sie nicht mit den neuen Schaltflächen verwechselt wird.
+
 ## 1.0.0-beta.4
 
 *Veröffentlicht am 2026-12-05*

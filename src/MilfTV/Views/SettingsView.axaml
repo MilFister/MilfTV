@@ -1170,7 +1170,7 @@
           <Border Classes="section desktopOnly">
             <StackPanel Spacing="10" Margin="0,6">
               <TextBlock Classes="h3" Text="{l:Tr Ui.RaccourcisClavierDuLecteur}" />
-              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                 <TextBlock Grid.Row="0" Classes="muted" Margin="0,3" Text="{l:Tr Ui.EspaceLecturePause}" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="muted" Margin="0,3" Text="{l:Tr Ui.FOuDoubleClicPlein}" />
                 <TextBlock Grid.Row="1" Classes="muted" Margin="0,3" Text="{l:Tr Ui.Reculer10SAvancer30}" />
@@ -1183,6 +1183,7 @@
                 <TextBlock Grid.Row="4" Grid.Column="1" Classes="muted" Margin="0,3" Text="{l:Tr Ui.MCouperLeSon}" />
                 <TextBlock Grid.Row="5" Classes="muted" Margin="0,3" Text="{l:Tr Ui.EchapQuitterLePleinEcran}" />
                 <TextBlock Grid.Row="5" Grid.Column="1" Classes="muted" Margin="0,3" Text="{l:Tr Ui.CtrlFRechercher}" />
+                <TextBlock Grid.Row="6" Classes="muted" Margin="0,3" Text="{l:Tr Ui.PgPrecSuivChaineOuEpisode}" />
               </Grid>
             </StackPanel>
           </Border>

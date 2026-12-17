@@ -61,6 +61,7 @@
 - Visualização fluida à frequência do ecrã, com alternativa automática nos PC que não a suportam.
 - Faixas de áudio, legendas, saída de áudio, formato de imagem, velocidade, volume até 150 %.
 - Controlos que se ocultam quando o rato deixa de se mover (atraso ajustável), menu do clique direito, painel de informações de reprodução, atalhos de teclado.
+- Botões Anterior e Seguinte: canal vizinho em direto, episódio vizinho numa série, de uma temporada para a outra.
 - Minileitor: continue a ver numa janela flutuante e redimensionável enquanto navega.
 - Transmissão para um Chromecast, um televisor Google TV ou um televisor inteligente DLNA na mesma rede; o MilfTV serve então de comando.
 
@@ -139,7 +140,7 @@ As versões Android têm o mesmo catálogo, leitor (mpv), perfis, guia de TV, gr
 **Com o comando (Android TV)**
 - As setas percorrem o menu, as filas, as grelhas, as fichas e o guia; OK seleciona. Num campo de texto, OK abre o teclado.
 - Voltar fecha primeiro um menu, um painel ou os controlos do leitor e depois regressa à página anterior.
-- No leitor, com os controlos ocultos: Esquerda recua 10 s, Direita avança 30 s, Cima e Baixo mudam de canal na TV em direto, OK mostra os controlos. As teclas numéricas mudam para o canal com esse número, e Reproduzir/Pausa também funciona.
+- No leitor, com os controlos ocultos: Esquerda recua 10 s, Direita avança 30 s, Cima e Baixo mudam de canal na TV em direto, OK mostra os controlos. As teclas numéricas mudam para o canal com esse número, e Reproduzir/Pausa também funciona. As teclas de faixa anterior / seguinte, se o comando as tiver, passam para o canal ou episódio anterior ou seguinte.
 
 **Gravações no Android**
 - Os ficheiros vão para `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (versão TV: `io.github.milfister.milftv.tv`) e podem ser reproduzidos a partir da página Gravações.
@@ -215,6 +216,7 @@ O controlo parental mantém as crianças afastadas dos conteúdos para adultos e
 | Espaço | Reproduzir / pausa |
 | ← / → | Recuar 10 s / avançar 30 s (Ctrl: 1 min) |
 | ↑ / ↓ | Canal anterior / seguinte |
+| Page Up / Page Down | Canal ou episódio anterior / seguinte |
 | Z | Voltar ao canal que estava a ver imediatamente antes |
 | 0 – 9 | Ir para o canal com esse número (TV em direto) |
 | Shift+↑ / Shift+↓, roda do rato | Volume |

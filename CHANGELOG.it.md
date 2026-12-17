@@ -4,6 +4,21 @@
 
 Tutte le modifiche rilevanti di MilfTV, dalla più recente.
 
+## 1.0.0-beta.5
+
+*Pubblicata il 2026-12-17*
+
+Pulsanti Precedente e Successivo nel lettore: cambia canale in diretta, o episodio in una serie, da una stagione all'altra.
+
+### Novità
+
+- Pulsanti Precedente e Successivo nel lettore, ai lati di Indietro / Avanti: in diretta passano al canale vicino nell'elenco attuale; in una serie, all'episodio vicino, anche all'inizio o alla fine di una stagione. Scorciatoie: Pag ↑ / Pag ↓ e i tasti brano precedente / successivo delle tastiere multimediali e dei telecomandi.
+
+### Modifiche
+
+- Alla fine dell'ultimo episodio di una stagione, l'episodio successivo proposto è il primo della stagione seguente.
+- Il pulsante che torna al canale guardato subito prima (tasto Z) si chiama ora «Ultimo canale guardato», per non confonderlo con i nuovi pulsanti.
+
 ## 1.0.0-beta.4
 
 *Pubblicata il 2026-12-05*

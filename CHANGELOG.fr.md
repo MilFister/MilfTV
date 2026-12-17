@@ -4,6 +4,21 @@
 
 Toutes les modifications notables de MilfTV, la plus récente en premier.
 
+## 1.0.0-beta.5
+
+*Publiée le 2026-12-17*
+
+Boutons Précédent et Suivant dans le lecteur : changez de chaîne en direct, ou d'épisode dans une série, d'une saison à l'autre.
+
+### Nouveautés
+
+- Boutons Précédent et Suivant dans le lecteur, de part et d'autre de Reculer / Avancer : en direct, ils passent à la chaîne voisine dans la liste en cours ; dans une série, à l'épisode voisin, y compris au début ou à la fin d'une saison. Raccourcis : Pg préc. / Pg suiv., et les touches Piste précédente / suivante des claviers multimédias et des télécommandes.
+
+### Changements
+
+- À la fin du dernier épisode d'une saison, l'épisode suivant proposé est le premier de la saison suivante.
+- Le bouton qui revient à la chaîne regardée juste avant (touche Z) s'appelle désormais « Dernière chaîne regardée », pour ne pas le confondre avec les nouveaux boutons.
+
 ## 1.0.0-beta.4
 
 *Publiée le 2026-12-05*

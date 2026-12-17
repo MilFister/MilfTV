@@ -61,6 +61,7 @@
 - Flüssige Anzeige mit der Bildwiederholrate des Bildschirms, mit automatischem Ausweichmodus auf PCs, die sie nicht unterstützen.
 - Tonspuren, Untertitel, Audioausgabe, Seitenverhältnis, Geschwindigkeit, Lautstärke bis 150 %.
 - Bedienelemente, die sich ausblenden, sobald die Maus stillsteht (einstellbare Verzögerung), Rechtsklickmenü, Informationen zur Wiedergabe, Tastenkürzel.
+- Schaltflächen „Zurück“ und „Weiter“: benachbarter Sender im Live-TV, benachbarte Folge einer Serie, auch über Staffelgrenzen hinweg.
 - Mini-Player: Schauen Sie in einem schwebenden, größenveränderbaren Fenster weiter, während Sie navigieren.
 - Übertragung auf einen Chromecast, einen Google-TV-Fernseher oder einen DLNA-Smart-TV im selben Netzwerk; MilfTV dient dann als Fernbedienung.
 
@@ -139,7 +140,7 @@ Die Android-Versionen bieten denselben Katalog, denselben Player (mpv), die Prof
 **Mit der Fernbedienung (Android TV)**
 - Die Pfeiltasten bewegen sich durch das Menü, die Reihen, Raster, Detailseiten und den Programmführer; OK wählt aus. In einem Textfeld öffnet OK die Tastatur.
 - Zurück schließt zuerst ein Menü, einen Bereich oder die Bedienelemente des Players und kehrt dann zur vorherigen Seite zurück.
-- Im Player bei ausgeblendeten Bedienelementen: Links springt 10 s zurück, Rechts 30 s vor, Hoch und Runter wechseln im Live-TV den Sender, OK zeigt die Bedienelemente. Die Zifferntasten schalten auf den Sender mit dieser Nummer, und Wiedergabe/Pause funktioniert ebenfalls.
+- Im Player bei ausgeblendeten Bedienelementen: Links springt 10 s zurück, Rechts 30 s vor, Hoch und Runter wechseln im Live-TV den Sender, OK zeigt die Bedienelemente. Die Zifferntasten schalten auf den Sender mit dieser Nummer, und Wiedergabe/Pause funktioniert ebenfalls. Die Tasten „Vorheriger / Nächster Titel“, sofern die Fernbedienung sie hat, wechseln zum vorherigen oder nächsten Sender bzw. zur vorherigen oder nächsten Folge.
 
 **Aufnahmen unter Android**
 - Die Dateien landen in `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (TV-Version: `io.github.milfister.milftv.tv`) und lassen sich auf der Seite Aufnahmen abspielen.
@@ -215,6 +216,7 @@ Der Jugendschutz hält Kinder von Erwachseneninhalten und geschützten Einstellu
 | Leertaste | Wiedergabe / Pause |
 | ← / → | 10 s zurück / 30 s vor (Strg: 1 min) |
 | ↑ / ↓ | Vorheriger / nächster Sender |
+| Bild ↑ / Bild ↓ | Vorheriger / nächster Sender oder Folge |
 | Z | Zurück zum Sender, den Sie direkt davor gesehen haben |
 | 0 – 9 | Zum Sender mit dieser Nummer (Live-TV) |
 | Umschalt+↑ / Umschalt+↓, Mausrad | Lautstärke |

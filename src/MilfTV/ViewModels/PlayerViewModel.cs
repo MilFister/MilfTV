@@ -190,6 +190,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         Title = ch.Name;
         Subtitle = ch.Number > 0 ? Loc.T("Player.ChannelNumber", ch.Number) : null;
         LogoUrl = ch.ImageUrl;
+        RefreshSteps();
         await OpenAsync(ch, null, new MediaOpenOptions(true));
         _ = RefreshNowAsync();
 
@@ -226,6 +227,9 @@ public sealed partial class PlayerViewModel : ViewModelBase
         Title = TextNorm.StripPrefix(s.Name);
         Subtitle = string.IsNullOrWhiteSpace(e.Title) ? e.Code : $"{e.Code} · {e.Title}";
         LogoUrl = s.ImageUrl;
+        if (_seasonsOf != s) { _seasonsOf = s; _seasons = null; _ = LoadSeasonsAsync(s); }
+        else KeepPlayerSeason();
+        RefreshSteps();
         var resume = fromStart ? null : Lib.GetWatch(e.Key);
         var start = Lib.Prefs.ResumePlayback && resume is { Watched: false, Position: > 30 } ? resume.Position - 3 : 0;
         await OpenAsync(s, e, new MediaOpenOptions(false, start));
@@ -308,6 +312,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         ZapEpisodes.Clear();
         OnPropertyChanged(nameof(HasEpisodes));
         OnPropertyChanged(nameof(HasPreviousChannel));
+        RefreshSteps();
     }
 
     private async Task OpenAsync(CatalogItem item, Episode? episode, MediaOpenOptions opts)
@@ -322,6 +327,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         IsTracksPanelOpen = false;
         if (!IsLive) IsSidePanelOpen = IsSidePanelOpen && item is Series;
         NextEpisode = null;
+        _nextSeason = null;
         NextEpisodeCountdown = 0;
         _preEndCountdown = false;
         _preEndDismissedFor = null;
@@ -424,11 +430,12 @@ public sealed partial class PlayerViewModel : ViewModelBase
         }
         if (CurrentEpisode is { } ep)
         {
-            var idx = ZapEpisodes.IndexOf(ep);
-            if (idx >= 0 && idx + 1 < ZapEpisodes.Count)
+            // Épisode suivant, dans la saison suivante après le dernier de la saison.
+            if (AdjacentEpisode(1) is { } next)
             {
                 var prefs = Lib.Prefs;
-                NextEpisode = ZapEpisodes[idx + 1];
+                NextEpisode = next.Episode;
+                _nextSeason = next.Season;
                 // « Toujours là ? » après N épisodes enchaînés automatiquement.
                 StillWatchingPrompt = prefs.AutoPlayNext && prefs.AutoPlayMaxEpisodes > 0 && _autoChain >= prefs.AutoPlayMaxEpisodes;
                 NextEpisodeCountdown = prefs.AutoPlayNext && !StillWatchingPrompt && _preEndDismissedFor != ep.Key
@@ -1360,6 +1367,86 @@ public sealed partial class PlayerViewModel : ViewModelBase
         _ = PlayChannelAsync(next);
     }
 
+    // ───────────── Précédent / Suivant (boutons du lecteur, Pg préc. / Pg suiv., touches de piste de la télécommande) ─────────────
+
+    /// <summary>Boutons « Chaîne précédente / suivante » : chaîne voisine dans la liste en cours, en boucle.</summary>
+    public bool ShowChannelSteps => IsLive && ZapChannels.Count > 1;
+    /// <summary>Boutons « Épisode précédent / suivant » : épisode voisin, y compris dans la saison d'à côté.</summary>
+    public bool ShowEpisodeSteps => !IsLive && CurrentSeries is not null && CurrentEpisode is not null;
+
+    /// <summary>Saisons numérotées de la série en cours, dans l'ordre, chargées en arrière-plan au premier épisode
+    /// lu : sans elles, Précédent et Suivant restent dans la saison. La saison 0 (épisodes spéciaux) n'en fait pas partie.</summary>
+    private List<IReadOnlyList<Episode>>? _seasons;
+    private Series? _seasonsOf;
+
+    [RelayCommand(CanExecute = nameof(CanGoPrevious))]
+    private void GoPrevious() => Step(-1);
+
+    [RelayCommand(CanExecute = nameof(CanGoNext))]
+    private void GoNext() => Step(1);
+
+    private bool CanGoPrevious() => IsLive ? ZapChannels.Count > 1 : AdjacentEpisode(-1) is not null;
+    private bool CanGoNext() => IsLive ? ZapChannels.Count > 1 : AdjacentEpisode(1) is not null;
+
+    public void Step(int delta)
+    {
+        if (IsLive) { ZapRelative(delta); return; }
+        if (CurrentSeries is not { } s || AdjacentEpisode(delta) is not { } target) return;
+        _autoChain = 0;
+        if (!target.Season.Contains(CurrentEpisode!)) RefreshWatchState(target.Season);
+        _ = PlayEpisodeAsync(s, target.Episode, target.Season);
+    }
+
+    /// <summary>Épisode voisin de celui en cours (delta = -1 ou 1) et la saison à laquelle il appartient.</summary>
+    private (Episode Episode, IReadOnlyList<Episode> Season)? AdjacentEpisode(int delta)
+    {
+        if (IsLive || CurrentEpisode is not { } ep) return null;
+        var idx = ZapEpisodes.IndexOf(ep);
+        if (idx < 0) return null;
+        if (idx + delta >= 0 && idx + delta < ZapEpisodes.Count) return (ZapEpisodes[idx + delta], ZapEpisodes.ToList());
+        // Début ou fin de saison : dernier épisode de la saison précédente, premier de la suivante.
+        if (_seasons is null || _seasonsOf != CurrentSeries) return null;
+        var current = _seasons.FindIndex(season => season.Any(e => e.Id == ep.Id));
+        if (current < 0) return null;
+        var other = current + delta;
+        if (other < 0 || other >= _seasons.Count) return null;
+        var list = _seasons[other];
+        return (delta > 0 ? list[0] : list[^1], list);
+    }
+
+    /// <summary>Charge les saisons de la série (une fois par série) pour franchir le début ou la fin d'une saison.</summary>
+    private async Task LoadSeasonsAsync(Series s)
+    {
+        if (Lib.Provider is not { } provider) return;
+        try
+        {
+            var details = await provider.GetSeriesDetailsAsync(s, CancellationToken.None);
+            if (details is null || _seasonsOf != s) return;
+            _seasons = details.Seasons.Where(x => x.Number > 0 && x.Episodes.Count > 0).OrderBy(x => x.Number)
+                .Select(x => (IReadOnlyList<Episode>)x.Episodes).ToList();
+            KeepPlayerSeason();
+            RefreshSteps();
+        }
+        catch (Exception ex) { Log.Warn("Saisons de la série (Précédent / Suivant) : " + ex.Message); }
+    }
+
+    /// <summary>La saison en cours garde les épisodes du lecteur (liste latérale, progression mise à jour pendant la
+    /// lecture) plutôt que ceux, identiques mais distincts, rechargés auprès du fournisseur.</summary>
+    private void KeepPlayerSeason()
+    {
+        if (_seasons is null || CurrentEpisode is not { } ep) return;
+        var i = _seasons.FindIndex(season => season.Any(e => e.Id == ep.Id));
+        if (i >= 0) _seasons[i] = ZapEpisodes.ToList();
+    }
+
+    private void RefreshSteps()
+    {
+        OnPropertyChanged(nameof(ShowChannelSteps));
+        OnPropertyChanged(nameof(ShowEpisodeSteps));
+        GoPreviousCommand.NotifyCanExecuteChanged();
+        GoNextCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand]
     private async Task PlayEpisodeFromPanelAsync(Episode ep)
     {
@@ -1381,11 +1468,30 @@ public sealed partial class PlayerViewModel : ViewModelBase
         if (_preEndCountdown) _countAsEnded = true;
         _preEndCountdown = false;
         var next = NextEpisode;
+        var season = _nextSeason ?? ZapEpisodes.ToList();
         NextEpisode = null;
+        _nextSeason = null;
         NextEpisodeCountdown = 0;
         StillWatchingPrompt = false;
-        if (next is not null && CurrentSeries is { } s) _ = PlayEpisodeAsync(s, next, ZapEpisodes.ToList(), fromStart: true);
+        if (next is null || CurrentSeries is not { } s) return;
+        if (CurrentEpisode is { } ep && !season.Contains(ep)) RefreshWatchState(season);
+        _ = PlayEpisodeAsync(s, next, season, fromStart: true);
     }
+
+    /// <summary>Saison voisine : son état « vu » est relu, la liste ayant pu être chargée avant les derniers visionnages.</summary>
+    private void RefreshWatchState(IReadOnlyList<Episode> season)
+    {
+        var watch = Lib.GetAllWatchEntries();
+        foreach (var e in season)
+        {
+            var w = watch.GetValueOrDefault(e.Key);
+            e.IsWatched = w?.Watched == true;
+            e.Progress = w is null ? 0 : w.Watched ? 100 : w.Progress;
+        }
+    }
+
+    /// <summary>Saison de l'épisode suivant annoncé (NextEpisode), quand il ouvre la saison d'après.</summary>
+    private IReadOnlyList<Episode>? _nextSeason;
 
     private int _autoChain;
     [ObservableProperty] private bool _stillWatchingPrompt;
@@ -1434,12 +1540,12 @@ public sealed partial class PlayerViewModel : ViewModelBase
         if (!_preEndCountdown)
         {
             if (remaining > length || remaining <= 0.5 || _preEndDismissedFor == ep.Key || NextEpisode is not null) return;
-            var idx = ZapEpisodes.IndexOf(ep);
-            if (idx < 0 || idx + 1 >= ZapEpisodes.Count) return;
+            if (AdjacentEpisode(1) is not { } next) return;
             // « Toujours là ? » : la question reste posée à la fin de l'épisode, comme avant.
             if (prefs.AutoPlayMaxEpisodes > 0 && _autoChain >= prefs.AutoPlayMaxEpisodes) return;
             _preEndCountdown = true;
-            NextEpisode = ZapEpisodes[idx + 1];
+            NextEpisode = next.Episode;
+            _nextSeason = next.Season;
         }
         else if (remaining > length + 2)
         {

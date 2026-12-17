@@ -4,6 +4,21 @@
 
 All notable changes to MilfTV, newest first.
 
+## 1.0.0-beta.5
+
+*Released on 2026-12-17*
+
+Previous and Next buttons in the player: switch channel on live TV, or episode in a series, from one season to the next.
+
+### New
+
+- Previous and Next buttons in the player, on either side of Back / Forward: on live TV they switch to the neighbouring channel in the current list; in a series, to the neighbouring episode, including at the start or end of a season. Shortcuts: Page Up / Page Down, and the previous / next track keys of media keyboards and remote controls.
+
+### Changes
+
+- At the end of the last episode of a season, the next episode offered is the first one of the following season.
+- The button that returns to the channel you were watching before (Z key) is now called "Last channel watched", so it is not confused with the new buttons.
+
 ## 1.0.0-beta.4
 
 *Released on 2026-12-05*

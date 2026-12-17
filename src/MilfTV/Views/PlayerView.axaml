@@ -217,6 +217,13 @@
         <Grid ColumnDefinitions="*,Auto,*" Margin="0,2,0,0">
           <!-- gauche -->
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <!-- Précédent / Suivant : chaîne voisine dans la liste (direct) ou épisode voisin (série) -->
+            <Button Classes="osd" Command="{Binding GoPreviousCommand}" ToolTip.Tip="{l:Tr Player.StepChannelPrev}" IsVisible="{Binding ShowChannelSteps}">
+              <TextBlock Classes="icon" Text="&#xE892;" />
+            </Button>
+            <Button Classes="osd" Command="{Binding GoPreviousCommand}" ToolTip.Tip="{l:Tr Player.StepEpisodePrev}" IsVisible="{Binding ShowEpisodeSteps}">
+              <TextBlock Classes="icon" Text="&#xE892;" />
+            </Button>
             <Button Classes="osd" Command="{Binding SeekByCommand}" CommandParameter="-10" ToolTip.Tip="{l:Tr Ui.ReculerDe10S}">
               <TextBlock Classes="icon" Text="&#xED3C;" />
             </Button>
@@ -225,6 +232,12 @@
             </Button>
             <Button Classes="osd" Command="{Binding SeekByCommand}" CommandParameter="30" ToolTip.Tip="{l:Tr Ui.AvancerDe30S}">
               <TextBlock Classes="icon" Text="&#xED3D;" />
+            </Button>
+            <Button Classes="osd" Command="{Binding GoNextCommand}" ToolTip.Tip="{l:Tr Player.StepChannelNext}" IsVisible="{Binding ShowChannelSteps}">
+              <TextBlock Classes="icon" Text="&#xE893;" />
+            </Button>
+            <Button Classes="osd" Command="{Binding GoNextCommand}" ToolTip.Tip="{l:Tr Player.StepEpisodeNext}" IsVisible="{Binding ShowEpisodeSteps}">
+              <TextBlock Classes="icon" Text="&#xE893;" />
             </Button>
             <Button Classes="osd" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="{l:Tr Ui.SonM}" Margin="10,0,0,0">
               <TextBlock Classes="icon" Text="{Binding IsMuted, Converter={x:Static ctl:Conv.MuteGlyph}}" />

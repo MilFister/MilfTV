@@ -61,6 +61,7 @@
 - Visualizzazione fluida alla frequenza dello schermo, con alternativa automatica sui PC che non la supportano.
 - Tracce audio, sottotitoli, uscita audio, formato dell'immagine, velocità, volume fino al 150 %.
 - Comandi che scompaiono quando il mouse resta fermo (ritardo regolabile), menu del clic destro, pannello di informazioni sulla riproduzione, scorciatoie da tastiera.
+- Pulsanti Precedente e Successivo: canale vicino in diretta, episodio vicino in una serie, da una stagione all'altra.
 - Mini lettore: continua a guardare in una finestra mobile e ridimensionabile mentre navighi.
 - Trasmissione a un Chromecast, a un televisore Google TV o a una smart TV DLNA sulla stessa rete; MilfTV fa allora da telecomando.
 
@@ -139,7 +140,7 @@ Le versioni Android hanno lo stesso catalogo, lo stesso lettore (mpv), i profili
 **Con il telecomando (Android TV)**
 - Le frecce scorrono il menu, le righe, le griglie, le schede e la guida; OK seleziona. In un campo di testo, OK apre la tastiera.
 - Indietro chiude prima un menu, un pannello o i comandi del lettore, poi torna alla pagina precedente.
-- Nel lettore, con i comandi nascosti: Sinistra torna indietro di 10 s, Destra avanza di 30 s, Su e Giù cambiano canale in diretta, OK mostra i comandi. I tasti numerici passano al canale con quel numero, e anche Riproduci/Pausa funziona.
+- Nel lettore, con i comandi nascosti: Sinistra torna indietro di 10 s, Destra avanza di 30 s, Su e Giù cambiano canale in diretta, OK mostra i comandi. I tasti numerici passano al canale con quel numero, e anche Riproduci/Pausa funziona. I tasti brano precedente / successivo, se il telecomando li ha, passano al canale o all'episodio precedente o successivo.
 
 **Registrazioni su Android**
 - I file vanno in `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (versione TV: `io.github.milfister.milftv.tv`) e si possono riprodurre dalla pagina Registrazioni.
@@ -215,6 +216,7 @@ Il controllo parentale tiene i bambini lontani dai contenuti per adulti e dalle 
 | Spazio | Riproduci / pausa |
 | ← / → | Indietro di 10 s / avanti di 30 s (Ctrl: 1 min) |
 | ↑ / ↓ | Canale precedente / successivo |
+| Pag ↑ / Pag ↓ | Canale o episodio precedente / successivo |
 | Z | Torna al canale che guardavi appena prima |
 | 0 – 9 | Vai al canale con quel numero (in diretta) |
 | Maiusc+↑ / Maiusc+↓, rotellina | Volume |

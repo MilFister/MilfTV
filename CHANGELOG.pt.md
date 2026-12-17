@@ -4,6 +4,21 @@
 
 Todas as alterações relevantes do MilfTV, da mais recente para a mais antiga.
 
+## 1.0.0-beta.5
+
+*Publicada em 2026-12-17*
+
+Botões Anterior e Seguinte no leitor: mude de canal em direto, ou de episódio numa série, de uma temporada para a outra.
+
+### Novidades
+
+- Botões Anterior e Seguinte no leitor, de cada lado de Recuar / Avançar: em direto passam para o canal vizinho da lista atual; numa série, para o episódio vizinho, também no início ou no fim de uma temporada. Atalhos: Page Up / Page Down e as teclas de faixa anterior / seguinte dos teclados multimédia e dos comandos.
+
+### Alterações
+
+- No fim do último episódio de uma temporada, o episódio seguinte proposto é o primeiro da temporada seguinte.
+- O botão que volta ao canal visto logo antes (tecla Z) passa a chamar-se «Último canal visto», para não ser confundido com os novos botões.
+
 ## 1.0.0-beta.4
 
 *Publicada em 2026-12-05*

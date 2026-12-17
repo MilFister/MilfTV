@@ -61,6 +61,7 @@
 - Smooth display at the screen refresh rate, with an automatic fallback on PCs that do not support it.
 - Audio tracks, subtitles, audio output device, aspect ratio, speed, volume up to 150 %.
 - Controls that fade out when the mouse stops moving (adjustable delay), right-click menu, playback information panel, keyboard shortcuts.
+- Previous and Next buttons: neighbouring channel on live TV, neighbouring episode in a series, from one season to the next.
 - Mini player: keep watching in a floating, resizable window while you browse.
 - Cast to a Chromecast, a Google TV or a DLNA smart TV on the same network; MilfTV then works as a remote control.
 
@@ -139,7 +140,7 @@ The Android versions have the same catalogue, player (mpv), profiles, TV guide, 
 **With the remote control (Android TV)**
 - The arrows move through the menu, rows, grids, detail pages and the guide; OK selects. In a text field, OK opens the keyboard.
 - Back first closes a menu, a panel or the player controls, then returns to the previous page.
-- In the player, with the controls hidden: Left goes back 10 s, Right forward 30 s, Up and Down change channel on live TV, OK shows the controls. The number keys switch to the channel with that number, and Play/Pause works too.
+- In the player, with the controls hidden: Left goes back 10 s, Right forward 30 s, Up and Down change channel on live TV, OK shows the controls. The number keys switch to the channel with that number, and Play/Pause works too. The previous / next track keys, if your remote has them, switch to the previous or next channel or episode.
 
 **Recordings on Android**
 - Files go to `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (TV version: `io.github.milfister.milftv.tv`) and can be played from the Recordings page.
@@ -215,6 +216,7 @@ Parental control keeps children away from adult content and protected settings, 
 | Space | Play / pause |
 | ← / → | Back 10 s / forward 30 s (Ctrl: 1 min) |
 | ↑ / ↓ | Previous / next channel |
+| Page Up / Page Down | Previous / next channel or episode |
 | Z | Back to the channel you were watching just before |
 | 0 – 9 | Go to the channel with that number (live TV) |
 | Shift+↑ / Shift+↓, mouse wheel | Volume |

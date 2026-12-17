@@ -61,6 +61,7 @@
 - Visualización fluida a la frecuencia de la pantalla, con alternativa automática en los PC que no la admiten.
 - Pistas de audio, subtítulos, salida de audio, formato de imagen, velocidad, volumen hasta el 150 %.
 - Controles que se ocultan cuando el ratón deja de moverse (tiempo ajustable), menú del clic derecho, panel de información de reproducción, atajos de teclado.
+- Botones Anterior y Siguiente: canal vecino en directo, episodio vecino en una serie, de una temporada a otra.
 - Minirreproductor: sigue viendo en una ventana flotante y redimensionable mientras navegas.
 - Transmisión a un Chromecast, un televisor Google TV o un televisor inteligente DLNA de la misma red; MilfTV hace entonces de mando a distancia.
 
@@ -139,7 +140,7 @@ Las versiones para Android tienen el mismo catálogo, el mismo reproductor (mpv)
 **Con el mando a distancia (Android TV)**
 - Las flechas recorren el menú, las filas, las cuadrículas, las fichas y la guía; OK selecciona. En un campo de texto, OK abre el teclado.
 - Atrás cierra primero un menú, un panel o los controles del reproductor, y luego vuelve a la página anterior.
-- En el reproductor, con los controles ocultos: Izquierda retrocede 10 s, Derecha avanza 30 s, Arriba y Abajo cambian de canal en la TV en directo, OK muestra los controles. Las teclas numéricas pasan al canal con ese número, y Reproducir/Pausa también funciona.
+- En el reproductor, con los controles ocultos: Izquierda retrocede 10 s, Derecha avanza 30 s, Arriba y Abajo cambian de canal en la TV en directo, OK muestra los controles. Las teclas numéricas pasan al canal con ese número, y Reproducir/Pausa también funciona. Las teclas de pista anterior / siguiente, si el mando las tiene, pasan al canal o episodio anterior o siguiente.
 
 **Grabaciones en Android**
 - Los archivos se guardan en `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (versión para TV: `io.github.milfister.milftv.tv`) y se pueden reproducir desde la página Grabaciones.
@@ -215,6 +216,7 @@ El control parental mantiene a los niños alejados del contenido para adultos y 
 | Espacio | Reproducir / pausa |
 | ← / → | Retroceder 10 s / avanzar 30 s (Ctrl: 1 min) |
 | ↑ / ↓ | Canal anterior / siguiente |
+| Re Pág / Av Pág | Canal o episodio anterior / siguiente |
 | Z | Volver al canal que veías justo antes |
 | 0 – 9 | Ir al canal con ese número (TV en directo) |
 | Mayús+↑ / Mayús+↓, rueda del ratón | Volumen |

@@ -318,11 +318,14 @@ public partial class PlayerView : UserControl
                 if (p.IsLive && !e.KeyModifiers.HasFlag(KeyModifiers.Shift)) p.ZapRelative(1);
                 else p.ChangeVolume(-5);
                 return true;
+            // Chaîne ou épisode précédent / suivant ; touches de piste des claviers multimédias et des télécommandes.
             case Key.PageUp:
-                p.ZapRelative(-1);
+            case Key.MediaPreviousTrack:
+                p.Step(-1);
                 return true;
             case Key.PageDown:
-                p.ZapRelative(1);
+            case Key.MediaNextTrack:
+                p.Step(1);
                 return true;
             case Key.Add:
             case Key.OemPlus:

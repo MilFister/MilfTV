@@ -105,6 +105,110 @@
   },
   "versions": [
     {
+      "version": "1.0.0-beta.5",
+      "date": "2026-12-17",
+      "summary": {
+        "en": "Previous and Next buttons in the player: switch channel on live TV, or episode in a series, from one season to the next.",
+        "fr": "Boutons Précédent et Suivant dans le lecteur : changez de chaîne en direct, ou d'épisode dans une série, d'une saison à l'autre.",
+        "es": "Botones Anterior y Siguiente en el reproductor: cambia de canal en directo, o de episodio en una serie, de una temporada a otra.",
+        "de": "Schaltflächen „Zurück“ und „Weiter“ im Player: Sender im Live-TV oder Folge einer Serie wechseln, auch von einer Staffel zur nächsten.",
+        "it": "Pulsanti Precedente e Successivo nel lettore: cambia canale in diretta, o episodio in una serie, da una stagione all'altra.",
+        "pt": "Botões Anterior e Seguinte no leitor: mude de canal em direto, ou de episódio numa série, de uma temporada para a outra."
+      },
+      "sections": {
+        "en": [
+          {
+            "title": "New",
+            "items": [
+              "Previous and Next buttons in the player, on either side of Back / Forward: on live TV they switch to the neighbouring channel in the current list; in a series, to the neighbouring episode, including at the start or end of a season. Shortcuts: Page Up / Page Down, and the previous / next track keys of media keyboards and remote controls."
+            ]
+          },
+          {
+            "title": "Changes",
+            "items": [
+              "At the end of the last episode of a season, the next episode offered is the first one of the following season.",
+              "The button that returns to the channel you were watching before (Z key) is now called \"Last channel watched\", so it is not confused with the new buttons."
+            ]
+          }
+        ],
+        "fr": [
+          {
+            "title": "Nouveautés",
+            "items": [
+              "Boutons Précédent et Suivant dans le lecteur, de part et d'autre de Reculer / Avancer : en direct, ils passent à la chaîne voisine dans la liste en cours ; dans une série, à l'épisode voisin, y compris au début ou à la fin d'une saison. Raccourcis : Pg préc. / Pg suiv., et les touches Piste précédente / suivante des claviers multimédias et des télécommandes."
+            ]
+          },
+          {
+            "title": "Changements",
+            "items": [
+              "À la fin du dernier épisode d'une saison, l'épisode suivant proposé est le premier de la saison suivante.",
+              "Le bouton qui revient à la chaîne regardée juste avant (touche Z) s'appelle désormais « Dernière chaîne regardée », pour ne pas le confondre avec les nouveaux boutons."
+            ]
+          }
+        ],
+        "es": [
+          {
+            "title": "Novedades",
+            "items": [
+              "Botones Anterior y Siguiente en el reproductor, a ambos lados de Retroceder / Avanzar: en directo pasan al canal vecino de la lista actual; en una serie, al episodio vecino, también al principio o al final de una temporada. Atajos: Re Pág / Av Pág y las teclas de pista anterior / siguiente de los teclados multimedia y los mandos a distancia."
+            ]
+          },
+          {
+            "title": "Cambios",
+            "items": [
+              "Al final del último episodio de una temporada, el episodio siguiente propuesto es el primero de la temporada siguiente.",
+              "El botón que vuelve al canal que veías justo antes (tecla Z) se llama ahora «Último canal visto», para no confundirlo con los nuevos botones."
+            ]
+          }
+        ],
+        "de": [
+          {
+            "title": "Neu",
+            "items": [
+              "Schaltflächen „Zurück“ und „Weiter“ im Player, links und rechts von Zurückspulen / Vorspulen: im Live-TV wechseln sie zum benachbarten Sender der aktuellen Liste, in einer Serie zur benachbarten Folge, auch am Anfang oder Ende einer Staffel. Tastenkürzel: Bild ↑ / Bild ↓ sowie die Tasten „Vorheriger / Nächster Titel“ von Multimedia-Tastaturen und Fernbedienungen."
+            ]
+          },
+          {
+            "title": "Änderungen",
+            "items": [
+              "Am Ende der letzten Folge einer Staffel wird als nächste Folge die erste der folgenden Staffel angeboten.",
+              "Die Schaltfläche, die zum zuvor gesehenen Sender zurückkehrt (Taste Z), heißt jetzt „Zuletzt gesehener Sender“, damit sie nicht mit den neuen Schaltflächen verwechselt wird."
+            ]
+          }
+        ],
+        "it": [
+          {
+            "title": "Novità",
+            "items": [
+              "Pulsanti Precedente e Successivo nel lettore, ai lati di Indietro / Avanti: in diretta passano al canale vicino nell'elenco attuale; in una serie, all'episodio vicino, anche all'inizio o alla fine di una stagione. Scorciatoie: Pag ↑ / Pag ↓ e i tasti brano precedente / successivo delle tastiere multimediali e dei telecomandi."
+            ]
+          },
+          {
+            "title": "Modifiche",
+            "items": [
+              "Alla fine dell'ultimo episodio di una stagione, l'episodio successivo proposto è il primo della stagione seguente.",
+              "Il pulsante che torna al canale guardato subito prima (tasto Z) si chiama ora «Ultimo canale guardato», per non confonderlo con i nuovi pulsanti."
+            ]
+          }
+        ],
+        "pt": [
+          {
+            "title": "Novidades",
+            "items": [
+              "Botões Anterior e Seguinte no leitor, de cada lado de Recuar / Avançar: em direto passam para o canal vizinho da lista atual; numa série, para o episódio vizinho, também no início ou no fim de uma temporada. Atalhos: Page Up / Page Down e as teclas de faixa anterior / seguinte dos teclados multimédia e dos comandos."
+            ]
+          },
+          {
+            "title": "Alterações",
+            "items": [
+              "No fim do último episódio de uma temporada, o episódio seguinte proposto é o primeiro da temporada seguinte.",
+              "O botão que volta ao canal visto logo antes (tecla Z) passa a chamar-se «Último canal visto», para não ser confundido com os novos botões."
+            ]
+          }
+        ]
+      }
+    },
+    {
       "version": "1.0.0-beta.4",
       "date": "2026-12-05",
       "summary": {

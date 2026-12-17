@@ -482,6 +482,14 @@
   <Style Selector="Button.osd TextBlock.icon, ToggleButton.osd TextBlock.icon">
     <Setter Property="FontSize" Value="18" />
   </Style>
+  <!-- Indisponible (premier ou dernier épisode…) : estompé, sans le fond gris du thème. -->
+  <Style Selector="Button.osd:disabled">
+    <Setter Property="Opacity" Value="0.35" />
+  </Style>
+  <Style Selector="Button.osd:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
   <Style Selector="Button.osd.big">
     <Setter Property="Width" Value="60" />
     <Setter Property="Height" Value="60" />

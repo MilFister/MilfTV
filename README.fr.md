@@ -61,6 +61,7 @@
 - Affichage fluide à la fréquence de l'écran, avec repli automatique sur les PC qui ne le permettent pas.
 - Pistes audio, sous-titres, sortie audio, format d'image, vitesse, volume jusqu'à 150 %.
 - Commandes qui s'effacent quand la souris ne bouge plus (délai réglable), menu du clic droit, panneau d'informations de lecture, raccourcis clavier.
+- Boutons Précédent et Suivant : chaîne voisine en direct, épisode voisin dans une série, d'une saison à l'autre.
 - Mini-lecteur : continuez à regarder dans une fenêtre flottante et redimensionnable pendant que vous naviguez.
 - Diffusion vers un Chromecast, un téléviseur Google TV ou un téléviseur connecté DLNA du même réseau ; MilfTV sert alors de télécommande.
 
@@ -139,7 +140,7 @@ Les versions Android ont le même catalogue, le même lecteur (mpv), les profils
 **À la télécommande (Android TV)**
 - Les flèches parcourent le menu, les rangées, les grilles, les fiches et le guide ; OK sélectionne. Dans un champ de saisie, OK ouvre le clavier.
 - Retour referme d'abord un menu, un panneau ou les commandes du lecteur, puis revient à la page précédente.
-- Dans le lecteur, commandes masquées : Gauche recule de 10 s, Droite avance de 30 s, Haut et Bas changent de chaîne en direct, OK affiche les commandes. Les touches numériques lancent la chaîne de ce numéro, Lecture/Pause fonctionne aussi.
+- Dans le lecteur, commandes masquées : Gauche recule de 10 s, Droite avance de 30 s, Haut et Bas changent de chaîne en direct, OK affiche les commandes. Les touches numériques lancent la chaîne de ce numéro, Lecture/Pause fonctionne aussi. Les touches Piste précédente / suivante, si la télécommande en a, passent à la chaîne ou à l'épisode précédent ou suivant.
 
 **Enregistrements sous Android**
 - Les fichiers vont dans `Android/data/io.github.milfister.milftv/files/Movies/MilfTV` (version TV : `io.github.milfister.milftv.tv`) et se relisent depuis la page Enregistrements.
@@ -215,6 +216,7 @@ Le contrôle parental tient les enfants à l'écart des contenus adultes et des 
 | Espace | Lecture / pause |
 | ← / → | Reculer de 10 s / avancer de 30 s (Ctrl : 1 min) |
 | ↑ / ↓ | Chaîne précédente / suivante |
+| Pg préc. / Pg suiv. | Chaîne ou épisode précédent / suivant |
 | Z | Revenir à la chaîne regardée juste avant |
 | 0 – 9 | Aller à la chaîne de ce numéro (en direct) |
 | Maj+↑ / Maj+↓, molette | Volume |
