@@ -19,7 +19,7 @@
     <DefineConstants>$(DefineConstants);ANDROIDTV</DefineConstants>
     <ApplicationId>io.github.milfister.milftv.tv</ApplicationId>
     <ApplicationTitle>MilfTV</ApplicationTitle>
-    <Version>1.0.0-beta.4</Version>
+    <Version>1.0.0-beta.5</Version>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <!-- versionCode (ApplicationVersion) et signature des versions publiées : ..\AndroidRelease.props. -->
     <!-- Boîtiers et téléviseurs : ARM 64 bits, mais aussi ARM 32 bits (beaucoup de téléviseurs et de clés HDMI ont un

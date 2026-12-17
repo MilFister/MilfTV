@@ -258,7 +258,7 @@ dotnet build src/MilfTV -c Debug
 3. Versão de publicação com o instalador (Velopack, restaurado através de `dotnet tool restore`):
 
 ```powershell
-.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.4 -Channel beta
+.\build\release.ps1 -UpdateRepo https://github.com/MilFister/MilfTV -Version 1.0.0-beta.5 -Channel beta
 ```
 
 `build\release.ps1` publica um executável único, cria o instalador, a versão portátil e os pacotes de atualização em `artifacts\releases`, junta as notas da versão e pode publicar no GitHub (`-Upload`, com `$env:GITHUB_TOKEN`) ou assinar os ficheiros (`-SignParams`, `-AzureSignFile`). `build\changelog.ps1` gera novamente os ficheiros `CHANGELOG` a partir de `src/MilfTV/Assets/changelog.json`, que a aplicação também mostra.
